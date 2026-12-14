@@ -1924,22 +1924,32 @@
 </script>
 
 <script>
-// 스플래시: 로드 후 1.6초 보여 주고 걷어낸다. 새 버전 적용으로 새로고침된 경우(보던 영상이 있던 경우)에는
-// 표지를 다시 보여 주지 않고 바로 본 화면으로 돌아간다.
-var __resuming = false;
-try {
-  var __r = JSON.parse(sessionStorage.getItem('danceshorts_resume') || 'null');
-  __resuming = !!(__r && __r.id && Date.now() - (__r.at || 0) < 120000);
-} catch (e) {}
-window.addEventListener('load', function () {
+// 스플래시: 시간 기준으로 걷어낸다.
+// 썸네일 69장이 다 받아질 때까지(느린 회선에서 20초) 기다리면 표지가 계속 붙어 있게 되므로 기준은 시계다.
+//   ① 이 스크립트가 도는 시점(≈DOMContentLoaded)부터 3초가 지나면 무조건 페이드아웃 — 이미지 로딩과 무관
+//   ② 그 전에 load가 끝나면 load 후 1.6초 뒤에 걷는다 (빠른 회선에서는 예전과 같은 리듬)
+// 새 버전 적용으로 새로고침된 경우(보던 영상이 있던 경우)에는 표지를 다시 보여 주지 않고 바로 본 화면으로 돌아간다.
+(function () {
   var sp = document.getElementById('splash');
-  if (__resuming) { if (sp) sp.remove(); return; }
-  setTimeout(function () {
-    if (!sp) return;
+  if (!sp) return;
+  var resuming = false;
+  try {
+    var r = JSON.parse(sessionStorage.getItem('danceshorts_resume') || 'null');
+    resuming = !!(r && r.id && Date.now() - (r.at || 0) < 120000);
+  } catch (e) {}
+  if (resuming) { sp.remove(); return; }
+
+  var hidden = false;
+  function hideSplash() {
+    if (hidden) return;
+    hidden = true;
     sp.classList.add('hide');
-    setTimeout(function () { sp.remove(); }, 600);
-  }, 1600);
-});
+    setTimeout(function () { if (sp.parentNode) sp.remove(); }, 600);
+  }
+  setTimeout(hideSplash, 3000);                                     // ① 상한 3초
+  if (document.readyState === 'complete') setTimeout(hideSplash, 1600);
+  else window.addEventListener('load', function () { setTimeout(hideSplash, 1600); });  // ②
+})();
 </script>
 </body>
 </html>
