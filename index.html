@@ -334,7 +334,8 @@
         renderChips();
         buildView(true);
       })
-      .catch(function () {
+      .catch(function (e) {
+        if (window.console && console.error) console.error("loadData", e);
         feed.innerHTML = '<div class="empty"><b>목록을 불러오지 못했어요</b><p>잠시 뒤 다시 시도해 주세요.</p>' +
           '<button type="button" id="retryBtn">다시 시도</button></div>';
         document.getElementById("retryBtn").addEventListener("click", function () {
@@ -418,6 +419,18 @@
     var pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 0;
     lastStartId = VIEW[pick] ? VIEW[pick].id : "";
     return pick;
+  }
+
+  /* 랜덤 시작 지점의 미리보기는 바로 받아 둔다(가로 스크롤 안의 lazy 이미지가 늦게 뜨지 않게) */
+  function prefetchPosters(center) {
+    [center - 1, center, center + 1].forEach(function (j) {
+      var s = slideAt(j);
+      if (!s) return;
+      var img = s.querySelector(".poster");
+      if (!img || img.dataset.fb) return;
+      img.loading = "eager";
+      if (!img.complete) img.src = img.getAttribute("data-src") || img.src;
+    });
   }
 
   function makeSlide(v, i) {
