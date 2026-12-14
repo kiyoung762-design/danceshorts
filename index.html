@@ -6,7 +6,7 @@
 <title>스릴러 — 실화 범죄·미스터리 한 편씩</title>
 <meta name="description" content="실화 범죄·미스터리 스토리 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-w">
+<meta name="app-build" content="2026-12-14-x">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -256,9 +256,32 @@
     opacity:0; transition:opacity .3s; pointer-events:none;
   }
   .fs-tip.show{opacity:1}
+
+  /* ── 스플래시(표지) ─────────────────────── */
+  .splash{
+    position:fixed; inset:0; z-index:100;
+    background:#000 url("splash.webp") center/cover no-repeat;
+    display:flex; align-items:flex-end; justify-content:center;
+    transition:opacity .5s ease;
+  }
+  .splash.hide{opacity:0; pointer-events:none}
+  .splash .s-brand{
+    margin-bottom:calc(56px + env(safe-area-inset-bottom));
+    text-align:center; text-shadow:0 2px 18px rgba(0,0,0,.85);
+  }
+  .splash .s-brand b{
+    display:block; font-size:34px; font-weight:800; letter-spacing:6px; color:#fff;
+  }
+  .splash .s-brand span{
+    display:block; margin-top:8px; font-size:13px; color:rgba(255,255,255,.75); letter-spacing:1px;
+  }
 </style>
 </head>
 <body>
+<div class="splash" id="splash" aria-hidden="true">
+  <div class="s-brand"><b>스릴러</b><span>실화 범죄 · 미스터리 한 편씩</span></div>
+</div>
+
 
 <div class="inapp-bar" id="inappBar">
   <div class="ib-row">
@@ -1596,6 +1619,18 @@
     });
   }
 })();
+</script>
+
+<script>
+// 스플래시: 로드 후 1.6초 보여 주고 걷어낸다
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    var sp = document.getElementById('splash');
+    if (!sp) return;
+    sp.classList.add('hide');
+    setTimeout(function () { sp.remove(); }, 600);
+  }, 1600);
+});
 </script>
 </body>
 </html>
