@@ -104,7 +104,9 @@
     opacity:0; transition:opacity .2s linear;  /* 실제로 재생을 시작할 때만 보인다 */
   }
   .framebox.on iframe{opacity:1}
-  .touch{position:absolute; inset:0; z-index:3; touch-action:manipulation}   /* 재생 중 제스처 층 (넘기기·일시정지·더블탭) */
+  /* 재생 중 제스처 층 (넘기기·일시정지·더블탭) — 오른쪽 아래 구석(170x64)은 유튜브 광고 '건너뛰기' 버튼 자리라 구멍을 뚫어 탭이 재생기로 통하게 한다 */
+  .touch{position:absolute; inset:0; z-index:3; touch-action:manipulation;
+    clip-path:polygon(0 0, 100% 0, 100% calc(100% - 64px), calc(100% - 170px) calc(100% - 64px), calc(100% - 170px) 100%, 0 100%)}
 
   .play{
     position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%);
