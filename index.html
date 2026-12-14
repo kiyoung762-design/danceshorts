@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-i">
+<meta name="app-build" content="2026-12-14-j">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -54,7 +54,12 @@
   .slide::before{                      /* 영상 색을 아주 흐리게 깔아 검은 여백이 비지 않게 */
     content:""; position:absolute; inset:-20px; z-index:0; pointer-events:none;
     background-image:var(--bgimg); background-size:cover; background-position:center;
-    filter:blur(64px) brightness(.30) saturate(.9);
+    filter:blur(64px) brightness(.24) saturate(.85);
+  }
+  .slide::after{                       /* 위아래 글자 가독용 비네트 */
+    content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,.40) 0%,rgba(0,0,0,0) 20%,
+      rgba(0,0,0,0) 52%,rgba(0,0,0,.60) 100%);
   }
   .slide{
     position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always;
