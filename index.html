@@ -6,7 +6,7 @@
 <title>사건파일 — 실화 범죄·미스터리 한 편씩</title>
 <meta name="description" content="실화 범죄·미스터리 스토리 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-z">
+<meta name="app-build" content="2026-12-14-z2">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -360,6 +360,27 @@
   var WATCH_KEY = "danceshorts_watched";     // 본 영상 기록(localStorage, 로그인하면 클라우드와 합침)
   var INAPP_BAR_KEY = "danceshorts_inapp_bar_dismissed";
   var FB_LOGIN_KEY = "danceshorts_google";     // 이 기기에서 구글 로그인을 쓴 적이 있는지(다음에 열 때 프로필을 바로 되살린다)
+  var RESUME_KEY = "danceshorts_resume";        // 새 버전 적용으로 새로고침할 때 보던 영상을 기억해 둔다
+
+  // 브라우저가 이전 스크롤 위치를 되살리면 랜덤 시작이 0번으로 돌아간다 — 직접 잡는다.
+  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+
+  /* 새로고침 직전에 보던 영상을 sessionStorage에 남기고, 다시 열리면 그 영상부터 시작한다. */
+  function saveResume() {
+    try {
+      var v = VIEW[idx];
+      if (v) sessionStorage.setItem(RESUME_KEY, JSON.stringify({ id: v.id, at: Date.now() }));
+    } catch (e) {}
+  }
+  function peekResume() {
+    try {
+      var r = JSON.parse(sessionStorage.getItem(RESUME_KEY) || "null");
+      return r && r.id && (Date.now() - (r.at || 0)) < 120000 ? r.id : "";
+    } catch (e) { return ""; }
+  }
+  function clearResume() {
+    try { sessionStorage.removeItem(RESUME_KEY); } catch (e) {}
+  }
 
   var $ = function (s) { return document.querySelector(s); };
   var feed = $("#feed");
@@ -690,22 +711,43 @@
     if (reset) {
       observeSlides();
       if (openDeepLink()) return;                      // ?v= 로 들어왔으면 그 영상부터
-      var start = pickStartAt();                       // 열 때마다(필터를 바꿀 때마다) 다른 영상부터
+      var resumeId = peekResume();                     // 새로고침 전에 보던 영상이 있으면 거기서부터
+      var resumeAt = resumeId ? idxOfId(resumeId) : -1;
+      clearResume();
+      var start = resumeAt >= 0 ? resumeAt : pickStartAt();   // 열 때마다(필터를 바꿀 때마다) 다른 영상부터
       idx = start;
       jumpTo(start);
       prefetchPosters(start);
       updateCounter();
+      holdStart(start);                                // 놓친 스크롤 복원·늦은 레이아웃에 밀리지 않게
       setTimeout(onSettle, 60);                        // 제스처가 이미 있으면 첫 영상도 바로 재생
     }
+  }
+
+  /* 시작 위치를 몇 번 더 잡아 준다. 브라우저의 스크롤 복원이나 늦은 레이아웃이
+     scrollLeft를 0으로 돌려놓아도 그대로 머무르게. 사용자가 손으로 넘기면 그만둔다. */
+  var userScrolled = false;
+  function holdStart(i) {
+    userScrolled = false;
+    [80, 250, 600, 1200].forEach(function (ms) {
+      setTimeout(function () {
+        if (userScrolled || !VIEW.length) return;
+        if (i >= VIEW.length) i = VIEW.length - 1;
+        var w = feed.clientWidth || 1;
+        if (Math.abs(feed.scrollLeft - i * w) > 8) jumpTo(i);
+      }, ms);
+    });
   }
 
   /* 여러 칸 건너뛰는 이동(첫 위치·랜덤·딥링크·전체화면 정렬)은 중간 스냅에 걸리지 않게 즉시 옮긴다.
      .feed 의 scroll-behavior:smooth 는 그대로 두고, 이 이동에서만 잠깐 auto 로 바꾼다. */
   function jumpTo(i) {
-    var w = feed.clientWidth || 1;
+    var w = feed.clientWidth;
+    if (!w) return false;                        // 아직 레이아웃 전 — 다음 기회에 다시 맞춘다
     feed.style.scrollBehavior = "auto";
     feed.scrollLeft = Math.max(0, Math.round(i * w));
     feed.style.scrollBehavior = "";
+    return true;
   }
 
   /* 시작 위치 — 직전에 본 영상은 피해서 고른다(앱을 다시 열어도 기억) */
@@ -955,7 +997,7 @@
   var ytPromise = null;
   var settleTimer = null;
 
-  function markGesture() { gestureSeen = true; canAuto = true; }
+  function markGesture() { gestureSeen = true; canAuto = true; userScrolled = true; }
   ["pointerdown", "touchstart", "keydown"].forEach(function (t) {
     document.addEventListener(t, markGesture, { capture: true, passive: true });
   });
@@ -1770,11 +1812,17 @@
   });
 
   if ("serviceWorker" in navigator) {
-    // 새 버전이 깔리면 한 번만 자동 새로고침해 바로 적용한다 (무한 새로고침 방지 플래그)
+    /* 새 버전이 깔리면 바로 적용한다. 단,
+       · 첫 설치(이 페이지를 열 때 제어 중인 서비스워커가 없던 경우)에는 새로고침하지 않는다
+         — 방금 보고 있던 화면이 처음부터 다시 시작되는 원인이었다.
+       · 새로고침 전에 지금 보던 영상을 기억해 두고, 다시 열리면 그 영상부터 시작한다. */
     var refreshing = false;
+    var hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadController) { hadController = true; return; }   // 첫 설치: 그대로 둔다
       if (refreshing) return;
       refreshing = true;
+      saveResume();
       location.reload();
     });
     window.addEventListener("load", function () {
@@ -1788,10 +1836,17 @@
 </script>
 
 <script>
-// 스플래시: 로드 후 1.6초 보여 주고 걷어낸다
+// 스플래시: 로드 후 1.6초 보여 주고 걷어낸다. 새 버전 적용으로 새로고침된 경우(보던 영상이 있던 경우)에는
+// 표지를 다시 보여 주지 않고 바로 본 화면으로 돌아간다.
+var __resuming = false;
+try {
+  var __r = JSON.parse(sessionStorage.getItem('danceshorts_resume') || 'null');
+  __resuming = !!(__r && __r.id && Date.now() - (__r.at || 0) < 120000);
+} catch (e) {}
 window.addEventListener('load', function () {
+  var sp = document.getElementById('splash');
+  if (__resuming) { if (sp) sp.remove(); return; }
   setTimeout(function () {
-    var sp = document.getElementById('splash');
     if (!sp) return;
     sp.classList.add('hide');
     setTimeout(function () { sp.remove(); }, 600);
