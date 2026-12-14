@@ -1001,8 +1001,7 @@
        "폰을 가로로 돌려 주세요" 안내로 대체한다.
      · 한 번 탭(재생/일시정지)은 더블탭을 기다리느라 300ms 늦게 처리한다.
      ─────────────────────────────────────── */
-  var SLOW_TAP = /[?&]slowtap=(\d+)/.exec(location.search);   // 확인용(배포는 항상 300ms)
-  var DOUBLE_MS = SLOW_TAP ? Number(SLOW_TAP[1]) : 300;
+  var DOUBLE_MS = 300;        // 한 번 탭과 두 번 탭을 가르는 시간
   var tapTimer = null, tapAt = 0, tapSlide = -1;
   var FS = null;             // {id, css} — 지금 가로 전체화면 중인 영상
   var fsToggledAt = 0;
