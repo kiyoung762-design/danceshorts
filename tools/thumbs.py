@@ -10,14 +10,23 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0 Safari/537.36"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "thumbs")
 DATA = os.path.join(ROOT, "data", "videos.json")
-MAXW, MAXH, Q = 720, 1280, 76
+MAXW, MAXH, Q = 1080, 1920, 82
 
 
 def fetch(vid):
-    url = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return Image.open(io.BytesIO(r.read())).convert("RGB")
+    # 가장 선명한 썸네일부터 시도 (maxres 1280x720 → sd 640x480 → hq 480x360)
+    for name in ("maxresdefault", "sddefault", "hqdefault"):
+        url = f"https://i.ytimg.com/vi/{vid}/{name}.jpg"
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                im = Image.open(io.BytesIO(r.read())).convert("RGB")
+            # 유튜브는 없는 해상도를 120x90 회색 이미지로 주기도 한다
+            if im.size[0] >= 480:
+                return im
+        except Exception:
+            continue
+    raise RuntimeError("no thumbnail")
 
 
 def content_box(im, thresh=14):
