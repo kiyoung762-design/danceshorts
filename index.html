@@ -555,6 +555,11 @@
     f.style.transform = "translate(-50%,-50%)";
     f.style.width = w + "px";
     f.style.height = h + "px";
+    // 유튜브 재생기는 iframe 의 width/height 속성 비율을 기준으로 영상을 그리므로
+    // 속성도 같은 값으로 덮어써야 영상이 프레임을 꽉 채운다(안 하면 작게 나오거나 잘린다)
+    f.setAttribute("width", String(w));
+    f.setAttribute("height", String(h));
+    try { if (entry.player && entry.player.setSize) entry.player.setSize(w, h); } catch (e) {}
     f.style.border = "0";
     f.style.zIndex = "1";
     f.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
@@ -594,6 +599,7 @@
               onReady: function () {
                 entry.ready = true;
                 sizeFrame(entry);
+                setTimeout(function () { sizeFrame(entry); }, 300);   // 재생기 레이아웃이 늦게 잡히는 경우 한 번 더
                 try { entry.player.unMute(); entry.player.setVolume(100); } catch (e) {}
                 resolve(entry);
               },
