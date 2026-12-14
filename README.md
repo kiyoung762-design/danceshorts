@@ -1,7 +1,7 @@
-# 🔪 스릴러 (danceshorts)
+# 🗂️ 사건파일 (danceshorts)
 
 **실화 범죄·미스터리 스토리** 영상을 한 화면에 하나씩, 옆으로 넘겨 보는 앱입니다.
-(표시 이름은 임시로 「스릴러」이고, 저장소 이름 `danceshorts`와 주소는 그대로 둡니다.)
+(표시 이름은 「사건파일」 — 2026-12-14 확정. 저장소 이름 `danceshorts`와 주소는 그대로 둡니다.)
 
 - 앱 주소: **https://kiyoung762-design.github.io/danceshorts/**
 - 사이트는 **`gh-pages` 브랜치**에서 배포됩니다. GitHub 웹 편집기로 고칠 때도 `gh-pages` 브랜치를 고쳐 주세요(또는 `main`을 고친 뒤 `git push origin main:gh-pages`).
