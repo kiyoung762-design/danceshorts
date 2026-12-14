@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-r">
+<meta name="app-build" content="2026-12-14-s">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -891,10 +891,6 @@
                   var k = idxOfId(entry.id);
                   if (k >= 0 && k === idx && stateAt(k) === "playing") turnOn(k);
                 }
-                if (e.data === 2) {                  // 멈추면 반대로 포스터를 다시 보여 준다
-                  var kp = idxOfId(entry.id);
-                  if (kp >= 0 && kp === idx && stateAt(kp) === "playing") pauseAt(kp, "paused");
-                }
                 if (e.data === 0) {                  // 끝나면 쇼츠처럼 한 번 더
                   var ke = idxOfId(entry.id);
                   if (ke < 0) return;
@@ -969,6 +965,14 @@
       var st0 = -1;
       try { st0 = entry.player.getPlayerState(); } catch (e) {}
       if (st0 === 1) turnOn(i);         // 이미 흐르고 있던 재생기(멈췄다 다시 재생)는 바로 보이게
+      // 첫 화면이 늦거나 광고가 나오는 동안(유튜브가 상태를 -1로 두기도 한다)에도
+      // 넘긴 화면이 멈춘 사진처럼 보이지 않도록 1.2초 뒤에는 포스터를 걷는다.
+      setTimeout(function () {
+        var sNow = slideAt(i);
+        if (!sNow || sNow.dataset.state !== "playing") return;
+        var po = sNow.querySelector(".poster");
+        if (po && !po.classList.contains("off")) turnOn(i);
+      }, 1200);
       watchStart(i, entry, auto);
       preloadNext(1);                    // 다음 영상은 이때부터 미리 준비한다
     });
