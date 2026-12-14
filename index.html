@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-q">
+<meta name="app-build" content="2026-12-14-r">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -1270,7 +1270,7 @@
   }
 
   /* ── 넘김 모션 + 미리 준비 ──────────────── */
-  var scrolling = false, lastScrollLeft = 0, motionRaf = 0, preloadBusy = {};
+  var scrolling = false, lastScrollLeft = 0, motionRaf = 0, preloadBusy = {}, motionClearTimer = null;
   var reduceMotion = false;
   try { reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
 
@@ -1300,7 +1300,9 @@
 
   function onSettle() {
     scrolling = false;
-    clearSlideMotion();
+    slideMotion();                     // 지금 위치 기준으로 한 번 더 맞춘다
+    clearTimeout(motionClearTimer);
+    motionClearTimer = setTimeout(function () { if (!scrolling) clearSlideMotion(); }, 300);
     if (!VIEW.length) return;
     var w = feed.clientWidth || 1;
     var i = Math.max(0, Math.min(VIEW.length - 1, Math.round(feed.scrollLeft / w)));
