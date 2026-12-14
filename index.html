@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-h">
+<meta name="app-build" content="2026-12-14-i">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -51,6 +51,11 @@
   }
   .feed::-webkit-scrollbar{display:none}
 
+  .slide::before{                      /* 영상 색을 아주 흐리게 깔아 검은 여백이 비지 않게 */
+    content:""; position:absolute; inset:-20px; z-index:0; pointer-events:none;
+    background-image:var(--bgimg); background-size:cover; background-position:center;
+    filter:blur(64px) brightness(.30) saturate(.9);
+  }
   .slide{
     position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always;
     display:flex; flex-direction:column; justify-content:center; gap:16px;
@@ -60,7 +65,7 @@
 
   /* 영상 프레임 — 영상 비율 그대로, 화면 폭에 맞춰 최대한 크게 */
   .framebox{
-    position:relative; margin:0 auto; flex:none;
+    position:relative; z-index:1; margin:0 auto; flex:none;
     width:min(100%, calc(58vh * var(--ar, 1.7778)));
     aspect-ratio:var(--ar, 1.7778);
     border-radius:14px; overflow:hidden; background:#08080a;
@@ -83,7 +88,7 @@
   .play:active{transform:translate(-50%,-50%) scale(.95)}
 
   /* 캡션 + 버튼 */
-  .bottom{display:flex; align-items:flex-start; gap:14px; padding:0 2px}
+  .bottom{position:relative; z-index:1; display:flex; align-items:flex-start; gap:14px; padding:0 2px}
   .info{flex:1 1 auto; min-width:0}
   .tag{
     display:inline-block; font-size:10.5px; font-weight:500; letter-spacing:.2px;
@@ -355,6 +360,7 @@
     el.className = "slide";
     el.dataset.i = String(i);
     el.dataset.id = v.id;
+    el.style.setProperty("--bgimg", 'url("' + thumb(v.id) + '")');
 
     var box = document.createElement("div");
     box.className = "framebox";
