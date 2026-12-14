@@ -651,9 +651,12 @@
     setTimeout(function () {
       if (entry.started) return;
       if (stateAt(i) !== "playing" || idx !== i) return;
-      canAuto = false;                 // 정책에 막힌 것으로 보고 재생 버튼을 다시 보여 준다
-      showPoster(i, "idle");
-    }, auto ? 1800 : 3200);
+      var st = -1;
+      try { st = entry.player.getPlayerState(); } catch (e) {}
+      if (st === 1 || st === 3) { entry.started = true; return; }   // 재생 중이면 그대로 둔다
+      canAuto = false;                 // 정책에 막힌 것으로 보고 재생 버튼으로 되돌린다
+      pauseAt(i, "idle");
+    }, auto ? 2600 : 4000);
   }
 
   function pauseAt(i, state) {
