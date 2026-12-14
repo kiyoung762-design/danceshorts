@@ -6,7 +6,7 @@
 <title>사건파일 — 광고 없이 보는 실화 범죄·미스터리 한 편씩</title>
 <meta name="description" content="광고 없이 보는 실화 범죄·미스터리 영상을 한 화면에 하나씩. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-z6">
+<meta name="app-build" content="2026-12-14-z7">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -151,6 +151,15 @@
   .promo-tx{display:flex; flex-direction:column; min-width:0; line-height:1.3}
   .promo-tx b{font-size:11.5px; font-weight:600; letter-spacing:-.2px}
   .promo-tx span{font-size:10px; color:rgba(255,255,255,.5)}
+
+  /* 아래 전체 스크롤바 — 지금 위치 표시 + 손가락으로 끌어 원하는 영상으로 점프 */
+  .pbar{position:fixed; left:50%; transform:translateX(-50%); bottom:0; z-index:40;
+    width:var(--app-w); max-width:100%; height:16px; padding:0 12px calc(env(safe-area-inset-bottom));
+    display:flex; align-items:center; box-sizing:border-box}
+  .pbar .track{position:relative; flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,.14)}
+  .pbar .thumb{position:absolute; top:50%; height:3px; border-radius:2px; background:var(--accent);
+    transform:translateY(-50%); min-width:24px}
+  body.fs-on .pbar, body.fs-css .pbar{display:none}
 
   .rail{flex:none; display:flex; flex-direction:column; gap:10px}
   .rb{
@@ -356,6 +365,7 @@
   </div>
 </header>
 
+<div class="pbar" id="pbar" aria-label="전체 위치"><div class="track"><div class="thumb" id="pthumb"></div></div></div>
 <main class="feed" id="feed" aria-live="polite">
   <div class="empty"><b>사건파일</b><p>실화 범죄 이야기를 불러오는 중…</p></div>
 </main>
@@ -1637,7 +1647,42 @@
 
   function updateCounter() {
     counterEl.textContent = VIEW.length ? (idx + 1) + " / " + VIEW.length : "";
+    updatePbar();
   }
+
+  /* 아래 스크롤바 — 위치 표시와 드래그 이동 */
+  var pbarEl = $("#pbar"), pthumbEl = $("#pthumb");
+  function updatePbar() {
+    var n = VIEW.length;
+    if (!n) { pthumbEl.style.width = "0"; return; }
+    var wPct = Math.max(8, 100 / n);
+    var left = n > 1 ? (idx / (n - 1)) * (100 - wPct) : 0;
+    pthumbEl.style.width = wPct + "%";
+    pthumbEl.style.left = left + "%";
+  }
+  function pbarSeek(ev) {
+    var n = VIEW.length;
+    if (n < 2) return;
+    var r = pbarEl.getBoundingClientRect();
+    var ratio = (ev.clientX - r.left - 12) / (r.width - 24);
+    ratio = Math.max(0, Math.min(1, ratio));
+    var target = Math.round(ratio * (n - 1));
+    if (target !== idx) goTo(target);
+  }
+  pbarEl.addEventListener("pointerdown", function (ev) {
+    ev.preventDefault();
+    pbarSeek(ev);
+    try { pbarEl.setPointerCapture(ev.pointerId); } catch (e) {}
+    var mv = function (e2) { pbarSeek(e2); };
+    var up = function () {
+      pbarEl.removeEventListener("pointermove", mv);
+      pbarEl.removeEventListener("pointerup", up);
+      pbarEl.removeEventListener("pointercancel", up);
+    };
+    pbarEl.addEventListener("pointermove", mv);
+    pbarEl.addEventListener("pointerup", up);
+    pbarEl.addEventListener("pointercancel", up);
+  });
 
   function goTo(i) {
     if (!VIEW.length) return;
