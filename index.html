@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-p">
+<meta name="app-build" content="2026-12-14-q">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -48,6 +48,7 @@
     display:flex; flex-direction:row;                 /* 영상은 옆으로 나란히 */
     overflow-x:auto; overflow-y:hidden; overscroll-behavior:contain;
     scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none;
+    scroll-behavior:smooth;                            /* 프로그램 이동(버튼·키·휠)만 부드럽게. 손 스와이프는 그대로 */
     touch-action:pan-x;                               /* 손가락은 좌우로만 넘긴다 */
     background:#000;
   }
@@ -70,6 +71,13 @@
     display:flex; flex-direction:column; justify-content:flex-end; gap:16px;   /* 캡션은 화면 아래에 */
     padding:calc(var(--top-h) + var(--chips-h) + env(safe-area-inset-top) + 12px) 16px
             calc(20px + env(safe-area-inset-bottom));
+    /* 넘어가는 동안만 아주 살짝 줄고 흐려진다(--p: 중심에서 벗어난 정도 0~1). 100%면 효과 없음 */
+    transform:scale(calc(1 - .035 * var(--p, 0)));
+    opacity:calc(1 - .16 * var(--p, 0));
+  }
+  @media (prefers-reduced-motion: reduce){
+    .slide{transform:none !important; opacity:1 !important}
+    .feed{scroll-behavior:auto}
   }
 
   /* 영상 프레임 — 세로 쇼츠는 화면 가득, 가로 영상은 원래 비율 그대로 세로 중앙(위아래 여백) */
@@ -81,7 +89,9 @@
   .slide.land .framebox{background:transparent}      /* 가로 영상의 위아래는 앰비언트 배경 */
   .framebox .poster{
     position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:2;
+    opacity:1; transition:opacity .2s linear;          /* 재생이 실제로 시작될 때만 200ms 로 걷힌다 */
   }
+  .framebox .poster.off{opacity:0}
   .slide.land .framebox .poster{object-fit:contain}  /* 가로 영상 미리보기도 잘리지 않게 */
   .slide.land::after{                                /* 가로 영상용 비네트는 조금 옅게 */
     background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,0) 20%,
@@ -91,7 +101,7 @@
     position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
     width:100%; height:100%;                    /* 실제 크기는 sizeFrame이 px로 맞춘다 */
     border:0; z-index:1;
-    opacity:0; transition:opacity .18s ease;   /* 실제로 재생을 시작할 때만 보인다 */
+    opacity:0; transition:opacity .2s linear;  /* 실제로 재생을 시작할 때만 보인다 */
   }
   .framebox.on iframe{opacity:1}
   .touch{position:absolute; inset:0; z-index:3; touch-action:manipulation}   /* 재생 중 제스처 층 (넘기기·일시정지·더블탭) */
@@ -582,11 +592,20 @@
       if (openDeepLink()) return;                      // ?v= 로 들어왔으면 그 영상부터
       var start = pickStartAt();                       // 열 때마다(필터를 바꿀 때마다) 다른 영상부터
       idx = start;
-      feed.scrollLeft = start * (feed.clientWidth || window.innerWidth || 360);
+      jumpTo(start);
       prefetchPosters(start);
       updateCounter();
       setTimeout(onSettle, 60);                        // 제스처가 이미 있으면 첫 영상도 바로 재생
     }
+  }
+
+  /* 여러 칸 건너뛰는 이동(첫 위치·랜덤·딥링크·전체화면 정렬)은 중간 스냅에 걸리지 않게 즉시 옮긴다.
+     .feed 의 scroll-behavior:smooth 는 그대로 두고, 이 이동에서만 잠깐 auto 로 바꾼다. */
+  function jumpTo(i) {
+    var w = feed.clientWidth || 1;
+    feed.style.scrollBehavior = "auto";
+    feed.scrollLeft = Math.max(0, Math.round(i * w));
+    feed.style.scrollBehavior = "";
   }
 
   /* 시작 위치 — 직전에 본 영상은 피해서 고른다(앱을 다시 열어도 기억) */
@@ -609,16 +628,19 @@
     try { localStorage.setItem(LAST_START_KEY, id); } catch (e) {}
   }
 
+  /* 미리보기(썸네일) 하나를 즉시 받아 둔다 */
+  function prefetchPoster(j) {
+    var s = slideAt(j);
+    if (!s) return;
+    var img = s.querySelector(".poster");
+    if (!img || img.dataset.fb) return;
+    img.loading = "eager";
+    if (!img.complete) img.src = img.getAttribute("data-src") || img.src;
+  }
+
   /* 랜덤 시작 지점의 미리보기는 바로 받아 둔다(가로 스크롤 안의 lazy 이미지가 늦게 뜨지 않게) */
   function prefetchPosters(center) {
-    [center - 1, center, center + 1].forEach(function (j) {
-      var s = slideAt(j);
-      if (!s) return;
-      var img = s.querySelector(".poster");
-      if (!img || img.dataset.fb) return;
-      img.loading = "eager";
-      if (!img.complete) img.src = img.getAttribute("data-src") || img.src;
-    });
+    [center - 1, center, center + 1].forEach(prefetchPoster);
   }
 
   function makeSlide(v, i) {
@@ -865,14 +887,22 @@
               },
               onStateChange: function (e) {
                 if (e.data === 1 || e.data === 3) entry.started = true;
-                if (e.data === 0) {                  // 끝나면 쇼츠처럼 한 번 더
+                if (e.data === 1) {                  // 실제로 영상이 흐르기 시작한 순간에만 포스터를 걷는다
                   var k = idxOfId(entry.id);
-                  if (k < 0) return;
-                  if (k === idx && stateAt(k) === "playing") {
+                  if (k >= 0 && k === idx && stateAt(k) === "playing") turnOn(k);
+                }
+                if (e.data === 2) {                  // 멈추면 반대로 포스터를 다시 보여 준다
+                  var kp = idxOfId(entry.id);
+                  if (kp >= 0 && kp === idx && stateAt(kp) === "playing") pauseAt(kp, "paused");
+                }
+                if (e.data === 0) {                  // 끝나면 쇼츠처럼 한 번 더
+                  var ke = idxOfId(entry.id);
+                  if (ke < 0) return;
+                  if (ke === idx && stateAt(ke) === "playing") {
                     try { entry.player.seekTo(0); entry.player.playVideo(); } catch (e2) {}
                     return;
                   }
-                  showPoster(k, "idle");
+                  showPoster(ke, "idle");
                 }
               },
               onError: function () { entry.failed = true; resolve(null); }
@@ -892,16 +922,25 @@
     var poster = slide.querySelector(".poster");
     var btn = slide.querySelector(".play");
     if (state) slide.dataset.state = state;
-    if (box) box.classList.remove("on");
-    if (poster) poster.style.visibility = "";
+    if (box) box.classList.remove("on");          // 재생기는 200ms 페이드아웃
+    if (poster) poster.classList.remove("off");   // 포스터는 200ms로 다시 나타난다
     if (btn) btn.classList.remove("hide");
+  }
+
+  /* 실제로 영상이 흐르기 시작한 슬라이드: 재생기를 띄우고 포스터를 200ms 동안 걷는다 */
+  function turnOn(i) {
+    var slide = slideAt(i);
+    if (!slide) return;
+    var box = slide.querySelector(".framebox");
+    if (box) box.classList.add("on");
+    if (VIEW[i]) hidePosterOf(VIEW[i].id);
   }
 
   function hidePosterOf(id) {
     var k = idxOfId(id);
     if (k < 0) return;
     var poster = slideAt(k).querySelector(".poster");
-    if (poster) poster.style.visibility = "hidden";
+    if (poster) poster.classList.add("off");
   }
 
   /* auto=true 는 스크롤 정착에 의한 자동 재생(막히면 재생 버튼으로 되돌린다) */
@@ -912,7 +951,6 @@
     var box = slide.querySelector(".framebox");
     var btn = slide.querySelector(".play");
     slide.dataset.state = "playing";
-    box.classList.add("on");
     if (btn) btn.classList.add("hide");
     if (!box.querySelector(".touch")) {
       var touch = document.createElement("div");
@@ -928,8 +966,11 @@
         return;
       }
       try { entry.player.playVideo(); } catch (e) {}
-      hidePosterOf(entry.id);          // 재생을 걸었으니 포스터를 걷는다
+      var st0 = -1;
+      try { st0 = entry.player.getPlayerState(); } catch (e) {}
+      if (st0 === 1) turnOn(i);         // 이미 흐르고 있던 재생기(멈췄다 다시 재생)는 바로 보이게
       watchStart(i, entry, auto);
+      preloadNext(1);                    // 다음 영상은 이때부터 미리 준비한다
     });
   }
 
@@ -1092,8 +1133,7 @@
   }
 
   function alignTo(i) {
-    var w = feed.clientWidth || 1;
-    feed.scrollLeft = Math.max(0, Math.round(i * w));
+    jumpTo(i);
   }
 
   /* 전체화면 API를 못 쓰는 브라우저: CSS로 화면 UI만 걷어낸다 */
@@ -1213,14 +1253,54 @@
     });
   }
 
-  function preloadNext() {
-    if (!gestureSeen || idx + 1 >= VIEW.length) return;
-    setTimeout(function () {
-      if (idx + 1 < VIEW.length) ensurePlayer(idx + 1);
-    }, 800);
+  function preloadNext(dir) {
+    if (!gestureSeen || !VIEW.length) return;
+    var list = dir ? [dir] : [1, -1];
+    list.forEach(function (d) {
+      var j = idx + d;
+      if (j < 0 || j >= VIEW.length) return;
+      var v = VIEW[j];
+      if (!v) return;
+      prefetchPoster(j);                       // 그 칸의 썸네일도 미리 받아 둔다(검은 화면 방지)
+      if (players.has(v.id) || preloadBusy[v.id]) return;
+      preloadBusy[v.id] = 1;
+      ensurePlayer(j).then(function () { delete preloadBusy[v.id]; },
+                           function () { delete preloadBusy[v.id]; });
+    });
+  }
+
+  /* ── 넘김 모션 + 미리 준비 ──────────────── */
+  var scrolling = false, lastScrollLeft = 0, motionRaf = 0, preloadBusy = {};
+  var reduceMotion = false;
+  try { reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+
+  /* 넘어가는 동안 슬라이드가 중심에서 벗어난 정도를 --p 로 넣어 준다(0=중심, 1=한 칸 밖) */
+  function slideMotion() {
+    if (reduceMotion || motionRaf) return;
+    motionRaf = requestAnimationFrame(applySlideMotion);
+  }
+  function applySlideMotion() {
+    motionRaf = 0;
+    var w = feed.clientWidth || 1;
+    var center = feed.scrollLeft + w / 2;
+    var from = Math.max(0, Math.floor(feed.scrollLeft / w) - 1);
+    var to = Math.min(VIEW.length - 1, from + 3);
+    for (var i = from; i <= to; i++) {
+      var s = slideAt(i);
+      if (!s) continue;
+      var p = Math.abs(i * w + w / 2 - center) / w;
+      s.style.setProperty("--p", p < 0.02 ? "0" : (p > 1 ? "1" : p.toFixed(3)));
+    }
+  }
+  function clearSlideMotion() {
+    Array.prototype.forEach.call(feed.querySelectorAll(".slide"), function (s) {
+      if (s.style.getPropertyValue("--p")) s.style.setProperty("--p", "0");
+    });
   }
 
   function onSettle() {
+    scrolling = false;
+    clearSlideMotion();
     if (!VIEW.length) return;
     var w = feed.clientWidth || 1;
     var i = Math.max(0, Math.min(VIEW.length - 1, Math.round(feed.scrollLeft / w)));
@@ -1237,8 +1317,16 @@
   }
 
   feed.addEventListener("scroll", function () {
+    var sl = feed.scrollLeft;
+    if (!scrolling) {
+      scrolling = true;
+      // 넘기기 시작하는 순간 다음 영상 준비를 건다(정착을 기다리지 않는다)
+      if (sl !== lastScrollLeft) preloadNext(sl > lastScrollLeft ? 1 : -1);
+    }
+    lastScrollLeft = sl;
+    slideMotion();
     clearTimeout(settleTimer);
-    settleTimer = setTimeout(onSettle, 150);   // 스냅이 멈출 때까지 기다린다
+    settleTimer = setTimeout(onSettle, 100);   // 스냅이 멈출 때까지 기다린다
   }, { passive: true });
 
   /* 마우스 휠(위아래로 굴리는 휠)도 옆으로 넘기기로 쓴다 */
@@ -1273,17 +1361,17 @@
   function goTo(i) {
     if (!VIEW.length) return;
     i = Math.max(0, Math.min(VIEW.length - 1, i));
-    var w = feed.clientWidth || 1;
-    // 여러 칸 건너뛰기(랜덤·딥링크)는 부드러운 스크롤이 중간 스냅에 막히므로 즉시 이동한다
+    // 여러 칸 건너뛰기(랜덤·딥링크)는 중간 스냅에 막히므로 즉시 이동한다
     if (Math.abs(i - idx) > 1) {
-      feed.scrollLeft = i * w;
+      jumpTo(i);
       idx = i;
       updateCounter();
       setTimeout(onSettle, 180);
       return;
     }
+    var w = feed.clientWidth || 1;
     try { feed.scrollTo({ left: i * w, behavior: "smooth" }); }
-    catch (e) { feed.scrollLeft = i * w; }
+    catch (e) { jumpTo(i); }
   }
 
   $("#randomBtn").addEventListener("click", function () {
