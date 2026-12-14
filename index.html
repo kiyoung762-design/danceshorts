@@ -6,7 +6,7 @@
 <title>사건파일 — 실화 범죄·미스터리 한 편씩</title>
 <meta name="description" content="실화 범죄·미스터리 스토리 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-y">
+<meta name="app-build" content="2026-12-14-z">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -131,6 +131,12 @@
   }
   .sub{margin:5px 0 0; font-size:11.5px; font-weight:400; color:rgba(255,255,255,.45);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .seen{                                /* 본 영상 표시 — 제목 옆 작은 배지 */
+    display:none; font-size:10.5px; font-weight:600; letter-spacing:.2px; vertical-align:top;
+    color:#7ff0b6; border:1px solid rgba(72,224,143,.38); background:rgba(72,224,143,.12);
+    border-radius:999px; padding:2.5px 8px; margin:0 0 8px 6px;
+  }
+  .seen.on{display:inline-block}
 
   .rail{flex:none; display:flex; flex-direction:column; gap:10px}
   .rb{
@@ -179,6 +185,18 @@
 
   /* 상단 좋아요만 보기 토글 — 태그 필터 바를 없앤 자리를 대신한다 */
   .ic.on{color:#ff3b6b; border-color:rgba(255,59,107,.42); background:rgba(255,59,107,.12)}
+  /* 상단 '안 본 영상만 보기' 토글 */
+  .ic.seen-on{color:#48e08f; border-color:rgba(72,224,143,.42); background:rgba(72,224,143,.12)}
+
+  /* 상단 버튼이 다섯 개가 되어 좁은 화면에서도 한 줄에 들어가게 조금 좁힌다 */
+  @media (max-width:400px){
+    .top{padding-left:12px; padding-right:12px}
+    .top-actions{gap:6px}
+    .ic{width:32px; height:32px}
+    .gbtn{height:28px; padding:0 9px 0 7px; gap:5px}
+    .brand{font-size:14px}
+    .brand span{font-size:11px; margin-left:6px}
+  }
 
   /* ── 안내·토스트 ────────────────────────── */
   .hint{
@@ -300,6 +318,9 @@
     <button class="ic" id="likedBtn" type="button" aria-label="좋아요한 영상만 보기" aria-pressed="false" title="좋아요한 영상만 보기">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.2C12 20.2 4 15.4 4 10.3A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.9c0 5.1-8 9.9-8 9.9Z"/></svg>
     </button>
+    <button class="ic" id="seenBtn" type="button" aria-label="안 본 영상만 보기" aria-pressed="false" title="안 본 영상만 보기">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6"/><path d="M8.3 12.2l2.6 2.6 4.8-5.2"/></svg>
+    </button>
     <button class="gbtn" id="gbtn" type="button" aria-label="구글 계정으로 로그인">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
       <span>로그인</span>
@@ -336,6 +357,7 @@
   var SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js";
   var IOS_HINT = "아이폰은 사파리로 열어 주세요";
   var LIKES_KEY = "danceshorts_likes";
+  var WATCH_KEY = "danceshorts_watched";     // 본 영상 기록(localStorage, 로그인하면 클라우드와 합침)
   var INAPP_BAR_KEY = "danceshorts_inapp_bar_dismissed";
   var FB_LOGIN_KEY = "danceshorts_google";     // 이 기기에서 구글 로그인을 쓴 적이 있는지(다음에 열 때 프로필을 바로 되살린다)
 
@@ -343,8 +365,9 @@
   var feed = $("#feed");
   var counterEl = $("#counter");
 
-  var ALL = [], VIEW = [], likedOnly = false, idx = 0;
+  var ALL = [], VIEW = [], likedOnly = false, unseenOnly = false, idx = 0;
   var likes = loadLikes();
+  var watched = loadWatched();
 
   /* ── 도구 ─────────────────────────────── */
   function toast(msg) {
@@ -362,6 +385,14 @@
     try { localStorage.setItem(LIKES_KEY, JSON.stringify(Array.from(likes))); } catch (e) {}
   }
   function isLiked(id) { return likes.has(id); }
+  function loadWatched() {
+    try { return new Set(JSON.parse(localStorage.getItem(WATCH_KEY) || "[]")); }
+    catch (e) { return new Set(); }
+  }
+  function saveWatched() {
+    try { localStorage.setItem(WATCH_KEY, JSON.stringify(Array.from(watched))); } catch (e) {}
+  }
+  function isWatched(id) { return watched.has(id); }
 
   /* ── 구글 로그인 + 좋아요 동기화 (선택) ─────────────────────────
      로그인하지 않아도 모든 기능은 그대로 동작한다. 로그인하면 좋아요가
@@ -404,7 +435,7 @@
             else localStorage.removeItem(FB_LOGIN_KEY);
           } catch (e) {}
           renderAuth();
-          if (u) syncLikesFromCloud(fb, u);
+          if (u) { syncLikesFromCloud(fb, u); syncWatchedFromCloud(fb, u); }
         });
         // 팝업이 막혀 리디렉션으로 넘어간 경우의 결과를 받아 둔다
         fb.auth.getRedirectResult().catch(function () {});
@@ -482,6 +513,51 @@
     if (!fbUser || !window.firebase || !firebase.apps.length) return;
     var ref = likesCol({ db: firebase.firestore() }, fbUser.uid).doc(id);    if (on) ref.set({ at: firebase.firestore.FieldValue.serverTimestamp() }).catch(function () {});
     else ref.delete().catch(function () {});
+  }
+
+  /* ── 본 영상 기록 동기화 (좋아요와 같은 방식) ──────────────
+     로그인하면 users/{uid}/watched 에 영상 ID만 저장되어 기기 사이에 이어진다.
+     좋아요처럼 양방향으로 합친다(클라우드에 없던 기록은 올리고, 이 기기에 없던 기록은 받는다). */
+  function watchedCol(fb, uid) { return fb.db.collection("users").doc(uid).collection("watched"); }
+
+  function syncWatchedFromCloud(fb, u) {
+    watchedCol(fb, u.uid).get().then(function (snap) {
+      var remote = {};
+      snap.forEach(function (d) { remote[d.id] = true; });
+      var changed = false;
+      Object.keys(remote).forEach(function (id) {
+        if (!watched.has(id)) { watched.add(id); changed = true; }
+      });
+      var push = [];
+      watched.forEach(function (id) { if (!remote[id]) push.push(id); });   // 이 기기에만 있던 기록 올리기
+      if (changed) saveWatched();
+      if (push.length) {
+        var batch = fb.db.batch();
+        var col = watchedCol(fb, u.uid);
+        push.forEach(function (id) {
+          batch.set(col.doc(id), { at: firebase.firestore.FieldValue.serverTimestamp() });
+        });
+        batch.commit().catch(function () {});
+      }
+      if (changed) {
+        refreshSeenBadges();
+        if (unseenOnly) buildView(true);
+      }
+    }).catch(function () {});
+  }
+
+  function cloudSetWatched(id) {
+    if (!fbUser || !window.firebase || !firebase.apps.length) return;
+    watchedCol({ db: firebase.firestore() }, fbUser.uid).doc(id)
+      .set({ at: firebase.firestore.FieldValue.serverTimestamp() }).catch(function () {});
+  }
+
+  /* 화면에 그려진 배지를 현재 watched 기준으로 다시 칠한다 */
+  function refreshSeenBadges() {
+    Array.prototype.forEach.call(feed.querySelectorAll(".slide"), function (s) {
+      var b = s.querySelector(".seen");
+      if (b) b.classList.toggle("on", isWatched(s.dataset.id));
+    });
   }
 
   function googleLogin() {
@@ -565,9 +641,18 @@
     b.setAttribute("aria-pressed", String(likedOnly));
   }
 
+  function renderSeenBtn() {
+    var b = $("#seenBtn");
+    if (!b) return;
+    b.classList.toggle("seen-on", unseenOnly);
+    b.setAttribute("aria-pressed", String(unseenOnly));
+  }
+
   function currentList() {
-    if (likedOnly) return ALL.filter(function (v) { return isLiked(v.id); });
-    return ALL.slice();
+    var list = ALL;
+    if (likedOnly) list = list.filter(function (v) { return isLiked(v.id); });
+    if (unseenOnly) list = list.filter(function (v) { return !isWatched(v.id); });
+    return list.slice();
   }
 
   /* ── 피드 ─────────────────────────────── */
@@ -576,12 +661,25 @@
     VIEW = currentList();
     feed.innerHTML = "";
     if (!VIEW.length) {
-      feed.innerHTML = '<div class="empty"><b>아직 좋아요한 영상이 없어요</b>' +
-        '<p>마음에 드는 영상에 ♥ 를 눌러 보세요.</p>' +
+      var allSeen = ALL.length > 0 && ALL.filter(function (v) { return isWatched(v.id); }).length === ALL.length;
+      var head, body;
+      if (unseenOnly && allSeen) {
+        head = "다 보셨네요! 🎉";
+        body = "전체 " + ALL.length + "편을 모두 보셨어요. 다시 볼 편을 골라 보세요.";
+      } else if (unseenOnly) {
+        head = "좋아요한 영상은 다 보셨어요";
+        body = "전체 보기로 돌아가면 다른 영상을 볼 수 있어요.";
+      } else {
+        head = "아직 좋아요한 영상이 없어요";
+        body = "마음에 드는 영상에 ♥ 를 눌러 보세요.";
+      }
+      feed.innerHTML = '<div class="empty"><b></b><p></p>' +
         '<button type="button" id="goAll">전체 보기</button></div>';
-      var g = document.getElementById("goAll");
-      if (g) g.addEventListener("click", function () {
-        likedOnly = false; renderLikedBtn(); buildView(true);
+      feed.querySelector(".empty b").textContent = head;
+      feed.querySelector(".empty p").textContent = body;
+      document.getElementById("goAll").addEventListener("click", function () {
+        likedOnly = false; unseenOnly = false;
+        renderLikedBtn(); renderSeenBtn(); buildView(true);
       });
       counterEl.textContent = "";
       return;
@@ -698,6 +796,9 @@
     var tag = document.createElement("span");
     tag.className = "tag";
     tag.textContent = v.tag || "실화 사건";
+    var seen = document.createElement("span");     // 본 영상 — 제목 위 작은 ✓ 배지
+    seen.className = "seen" + (isWatched(v.id) ? " on" : "");
+    seen.textContent = "✓ 봤음";
     var h = document.createElement("h2");
     h.className = "title";
     h.textContent = v.title || "실화 사건";
@@ -705,6 +806,7 @@
     sub.className = "sub";
     sub.textContent = v.channel || "YouTube";
     info.appendChild(tag);
+    info.appendChild(seen);
     info.appendChild(h);
     info.appendChild(sub);
 
@@ -785,6 +887,57 @@
     }
     saveLikes();
     cloudSetLike(v.id, on);          // 로그인했으면 클라우드에도 반영(안 했으면 아무 일도 없다)
+  }
+
+  /* ── 시청 기록 ─────────────────────────────
+     '본 영상'은 실제로 영상 길이의 3분의 2 이상을 재생했을 때만 기록한다.
+     중간에 넘겨 끊긴 영상은 기록하지 않는다(누적 재생 시간 기준).
+     기록은 이 기기(localStorage)에 남고, 로그인하면 Firestore users/{uid}/watched 와 합친다. */
+  var watchClock = null;
+
+  function startWatchClock() {
+    if (watchClock) return;
+    watchClock = setInterval(tickWatch, 400);
+  }
+
+  /* 지금 재생 중인 영상의 재생 시간을 0.4초마다 재어 누적한다.
+     유튜브가 길이를 안 알려 주는 드문 경우에는 영상이 한 바퀴 돌아 처음으로 돌아온 지점
+     (=그때까지 도달한 마지막 지점)을 길이로 보고 그 2/3를 기준으로 삼는다. */
+  function tickWatch() {
+    if (!VIEW.length) return;
+    var v = VIEW[idx];
+    if (!v) return;
+    var slide = slideAt(idx);
+    if (!slide || slide.dataset.state !== "playing") return;
+    var e = players.get(v.id);
+    if (!e || !e.player || !e.ready) return;
+    var st = -1, t = 0, d = 0;
+    try { st = e.player.getPlayerState(); } catch (err) { return; }
+    if (st !== 1) { e.lastT = null; return; }          // 멈춤·버퍼링 중에는 재지 않는다
+    try {
+      t = e.player.getCurrentTime() || 0;
+      d = e.player.getDuration() || 0;
+    } catch (err) { return; }
+    if (d > 0) e.dur = d;
+    if (!(t > 0)) return;
+    if (typeof e.lastT === "number") {
+      var delta = t - e.lastT;
+      if (delta >= 0 && delta <= 2) e.acc = (e.acc || 0) + delta;   // 실제로 흐른 시간만 누적(되감기·건너뛰기는 제외)
+      else if (delta < -1 && !e.dur) e.dur = e.maxT || 0;           // 처음으로 돌아왔다 = 그 지점이 영상 길이
+    }
+    e.lastT = t;
+    if (!e.maxT || t > e.maxT) e.maxT = t;
+    var len = e.dur || 0;
+    if (len > 0 && (e.acc || 0) >= (len * 2) / 3) markWatched(v.id);
+  }
+
+  function markWatched(id) {
+    if (!id || watched.has(id)) return;
+    watched.add(id);
+    saveWatched();
+    refreshSeenBadges();
+    cloudSetWatched(id);          // 로그인했으면 클라우드에도 남긴다(안 했으면 아무 일도 없다)
+    if (unseenOnly) toast("봤음으로 기록했어요");   // 안 본 것만 모드에서는 이 영상이 잠시 뒤 빠진다
   }
 
   /* ── 재생 (YouTube IFrame API) ──────────────
@@ -917,6 +1070,7 @@
                   if (k >= 0 && k === idx && stateAt(k) === "playing") turnOn(k);
                 }
                 if (e.data === 0) {                  // 끝나면 쇼츠처럼 한 번 더
+                  markWatched(entry.id);             // 끝까지 봤으면 본 영상으로 기록
                   var ke = idxOfId(entry.id);
                   if (ke < 0) return;
                   if (ke === idx && stateAt(ke) === "playing") {
@@ -1546,6 +1700,17 @@
   });
   renderLikedBtn();
 
+  $("#seenBtn").addEventListener("click", function () {
+    unseenOnly = !unseenOnly;
+    renderSeenBtn();
+    buildView(true);
+    if (unseenOnly) {
+      var n = ALL.filter(function (v) { return !isWatched(v.id); }).length;
+      toast(n ? ("안 본 영상 " + n + "편만 보는 중이에요") : "다 보셨네요! 🎉");
+    }
+  });
+  renderSeenBtn();
+
   /* ── 인앱 브라우저 ────────────────────── */
   function isIOS() {
     var ua = navigator.userAgent || "";
@@ -1597,6 +1762,7 @@
   /* ── 시작 ─────────────────────────────── */
   renderInAppBar();
   loadYT().catch(function () {});   // 첫 재생이 빨라지도록 API를 미리 받아 둔다
+  startWatchClock();                // 본 영상 기록용 재생 시간 측정
   loadData().then(function () {
     var hint = $("#hint");
     hint.classList.add("show");
