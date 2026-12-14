@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-m">
+<meta name="app-build" content="2026-12-14-n">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -529,7 +529,11 @@
     return -1;
   }
 
-  /* 프레임 크기 — 세로 쇼츠는 화면을 가득 덮고, 가로 영상은 폭 100%·비율 유지로 세로 중앙에 둔다 */
+  /* 프레임 크기 — 유튜브 재생기는 iframe 안에 16:9 무대를 만들고 그 안에 영상을 넣는다.
+     그래서 프레임도 16:9로 맞추고,
+     · 가로 영상은 영상 폭이 화면 폭이 되게(잘리지 않고 전체가 보이게)
+     · 세로 영상은 영상 높이가 화면 높이가 되게(화면 가득, 좌우만 살짝 잘림) 잡는다. */
+  var STAGE_AR = 1.7778;
   function sizeFrame(entry) {
     if (!entry || !entry.player) return;
     var f = null;
@@ -538,15 +542,11 @@
     var box = f.parentNode;
     var W = box.clientWidth || window.innerWidth || 360;
     var H = box.clientHeight || window.innerHeight || 640;
-    var ar = entry.ar || 1.7778;
-    var w, h;
-    if (ar >= 1) {
-      w = W; h = Math.round(W / ar);
-      if (h > H) { h = H; w = Math.round(H * ar); }   // 안전장치: 어떤 비율이든 화면 밖으로 나가지 않게
-    } else {
-      w = Math.round(Math.max(W, H * ar));
-      h = Math.round(Math.max(H, W / ar));
-    }
+    var ar = entry.ar || STAGE_AR;
+    var w;
+    if (ar >= 1) w = Math.round(W * Math.max(1, STAGE_AR / ar));   // 가로: 폭 100%
+    else w = Math.round(Math.max(STAGE_AR * H, (STAGE_AR * W) / ar)); // 세로: 높이 100%
+    var h = Math.round(w / STAGE_AR);
     f.style.position = "absolute";
     f.style.left = "50%";
     f.style.top = "50%";
