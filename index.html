@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-c">
+<meta name="app-build" content="2026-12-14-d">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -54,11 +54,13 @@
   .slide{position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden}
 
   .stage{position:absolute; inset:0; background:#000}
-  .stage::before{                     /* 세로·가로 영상 모두 자연스럽게: 같은 썸네일을 흐리게 깔아 여백을 채운다 */
-    content:""; position:absolute; inset:-30px; background-image:inherit;
-    background-size:cover; background-position:center; filter:blur(28px) brightness(.35);
+  .stage::before{                     /* 세로·가로 영상 모두 자연스럽게: 같은 썸네일을 어둡게 깔아 여백을 채운다 */
+    content:""; position:absolute; inset:-40px; background-image:inherit;
+    background-size:cover; background-position:center;
+    filter:blur(38px) brightness(.34) saturate(.85);
   }
-  .poster{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1}
+  .stage::after{content:""; position:absolute; inset:0; background:rgba(0,0,0,.28)}
+  .poster{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; z-index:1}
   .stage iframe{position:absolute; inset:0; width:100%; height:100%; border:0; z-index:2}
   .touch{position:absolute; inset:0; z-index:3}          /* 재생 중 제스처 층 (넘기기·일시정지) */
 
