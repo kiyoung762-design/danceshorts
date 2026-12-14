@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-s">
+<meta name="app-build" content="2026-12-14-t">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -965,17 +965,28 @@
       var st0 = -1;
       try { st0 = entry.player.getPlayerState(); } catch (e) {}
       if (st0 === 1) turnOn(i);         // 이미 흐르고 있던 재생기(멈췄다 다시 재생)는 바로 보이게
-      // 첫 화면이 늦거나 광고가 나오는 동안(유튜브가 상태를 -1로 두기도 한다)에도
-      // 넘긴 화면이 멈춘 사진처럼 보이지 않도록 1.2초 뒤에는 포스터를 걷는다.
-      setTimeout(function () {
-        var sNow = slideAt(i);
-        if (!sNow || sNow.dataset.state !== "playing") return;
-        var po = sNow.querySelector(".poster");
-        if (po && !po.classList.contains("off")) turnOn(i);
-      }, 1200);
+      // 첫 화면이 실제로 흐르기 시작하면(state 1) 포스터를 걷는다. 광고·느린 로딩처럼
+      // 상태가 오지 않는 경우에도 1.2초 뒤에는 걷어서 화면이 멈춘 사진처럼 보이지 않게 한다.
+      watchFirstFrame(i, entry);
       watchStart(i, entry, auto);
       preloadNext(1);                    // 다음 영상은 이때부터 미리 준비한다
     });
+  }
+
+  /* 재생을 걸어 둔 슬라이드가 진짜 영상을 그리기 시작할 때까지 지켜보다가, 그때 포스터를 걷는다.
+     재생기 상태 이벤트가 늦거나(광고) 아예 오지 않아도 최대 1.2초 안에는 화면을 넘긴다. */
+  function watchFirstFrame(i, entry) {
+    var t0 = Date.now();
+    var iv = setInterval(function () {
+      var s = slideAt(i);
+      if (!s || s.dataset.state !== "playing") { clearInterval(iv); return; }   // 그 사이 다른 영상으로 넘어갔다
+      var st = -1;
+      try { st = entry.player.getPlayerState(); } catch (e) {}
+      if (st === 1 || Date.now() - t0 > 1200) {      // 흐르기 시작했거나, 기다릴 만큼 기다렸다
+        clearInterval(iv);
+        turnOn(i);
+      }
+    }, 80);
   }
 
   function watchStart(i, entry, auto) {
