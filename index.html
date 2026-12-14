@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-j">
+<meta name="app-build" content="2026-12-14-k">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -75,14 +75,16 @@
     border-radius:0; overflow:hidden; background:#08080a;
   }
   .framebox .poster{
-    position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:2;
   }
   .framebox iframe{
     position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
     width:max(100vw, calc(100dvh * var(--ar, 1.7778)));
     height:max(100dvh, calc(100vw / var(--ar, 1.7778)));
-    border:0; z-index:2
+    border:0; z-index:1;
+    opacity:0; transition:opacity .18s ease;   /* 실제로 재생을 시작할 때만 보인다 */
   }
+  .framebox.on iframe{opacity:1}
   .touch{position:absolute; inset:0; z-index:3}          /* 재생 중 제스처 층 (넘기기·일시정지) */
 
   .play{
@@ -94,6 +96,7 @@
   .play svg{margin-left:3px}
   .play svg path{fill:#0b0b0d}
   .play:active{transform:translate(-50%,-50%) scale(.95)}
+  .play.hide{display:none}
 
   /* 캡션 + 버튼 */
   .bottom{position:relative; z-index:3; display:flex; align-items:flex-start; gap:14px; padding:0 2px}
@@ -247,7 +250,6 @@
   var IOS_HINT = "아이폰은 사파리로 열어 주세요";
   var LIKES_KEY = "danceshorts_likes";
   var INAPP_BAR_KEY = "danceshorts_inapp_bar_dismissed";
-  var YT_ORIGIN = "https://www.youtube-nocookie.com";
 
   var $ = function (s) { return document.querySelector(s); };
   var feed = $("#feed");
@@ -256,7 +258,6 @@
 
   var ALL = [], VIEW = [], activeTag = "전체", idx = 0;
   var likes = loadLikes();
-  var frame = null;   // {slide, el, paused}
 
   /* ── 도구 ─────────────────────────────── */
   function toast(msg) {
@@ -342,7 +343,7 @@
 
   /* ── 피드 ─────────────────────────────── */
   function buildView(reset) {
-    unloadFrame();
+    destroyAll();
     VIEW = currentList();
     feed.innerHTML = "";
     if (!VIEW.length) {
@@ -360,7 +361,11 @@
     VIEW.forEach(function (v, i) { feed.appendChild(makeSlide(v, i)); });
     idx = 0;
     updateCounter();
-    if (reset) { feed.scrollTop = 0; observeSlides(); openDeepLink(); }
+    if (reset) {
+      feed.scrollTop = 0;
+      observeSlides();
+      if (!openDeepLink()) setTimeout(onSettle, 60);   // 제스처가 이미 있으면 첫 영상도 바로 재생
+    }
   }
 
   function makeSlide(v, i) {
@@ -368,6 +373,7 @@
     el.className = "slide";
     el.dataset.i = String(i);
     el.dataset.id = v.id;
+    el.dataset.state = "idle";
     el.style.setProperty("--bgimg", 'url("' + thumb(v.id) + '")');
 
     var box = document.createElement("div");
@@ -390,13 +396,13 @@
     playBtn.type = "button";
     playBtn.className = "play";
     playBtn.setAttribute("aria-label", "재생");
-    playBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M8 4.8v14.4L19 12z"/></svg>';
-    playBtn.addEventListener("click", function (e) { e.stopPropagation(); play(i); });
+    playBtn.innerHTML = PLAY_ICON;
+    playBtn.addEventListener("click", function (e) { onPlayTap(i, e); });
 
     box.appendChild(img);
     box.appendChild(playBtn);
     box.addEventListener("click", function () {
-      if (el.dataset.playing !== "1") play(i);
+      if (el.dataset.state !== "playing") onPlayTap(i);
     });
 
     var bottom = document.createElement("div");
@@ -467,48 +473,206 @@
     saveLikes();
   }
 
-  /* ── 재생 ─────────────────────────────── */
-  function play(i) {
-    var slide = feed.querySelector('.slide[data-i="' + i + '"]');
-    if (!slide || slide.dataset.playing === "1") return;
-    var v = VIEW[i];
-    if (!v) return;
+  /* ── 재생 (YouTube IFrame API) ──────────────
+     브라우저 정책상 소리 있는 자동재생은 사용자가 한 번 화면을 만진 뒤부터 가능하다.
+     · 제스처 전: 재생 버튼을 그대로 보여 주고 스스로 재생하지 않는다.
+     · 제스처 뒤: 스냅이 멈춘 슬라이드만 소리 켠 채 자동 재생한다(지나가는 슬라이드는 재생 안 함).
+     ─────────────────────────────────────── */
+  var YT_API_URL = "https://www.youtube.com/iframe_api";
+  var YT_HOST = "https://www.youtube-nocookie.com";
 
-    unloadFrame();
-    var box = slide.querySelector(".framebox");
-    var poster = slide.querySelector(".poster");
-    var playBtn = slide.querySelector(".play");
-    if (poster) poster.style.visibility = "hidden";
-    if (playBtn) playBtn.remove();
+  var players = new Map();   // videoId → {player, ready, started, failed, wait, ar, title}
+  var gestureSeen = false;   // 사용자가 한 번이라도 화면을 만졌는가
+  var canAuto = true;        // 지금 자동재생을 시도해도 되는가(정책에 막히면 false)
+  var ytPromise = null;
+  var settleTimer = null;
 
-    var f = document.createElement("iframe");
-    f.src = YT_ORIGIN + "/embed/" + v.id +
-      "?autoplay=1&playsinline=1&rel=0&modestbranding=1&controls=0&hl=ko&enablejsapi=1&origin=" +
-      encodeURIComponent(location.origin);
-    f.title = v.title || "춤 영상";
-    f.allow = "accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share";
-    f.allowFullscreen = true;
-    f.referrerPolicy = "strict-origin-when-cross-origin";
-    box.appendChild(f);
+  function markGesture() { gestureSeen = true; canAuto = true; }
+  ["pointerdown", "touchstart", "keydown"].forEach(function (t) {
+    document.addEventListener(t, markGesture, { capture: true, passive: true });
+  });
 
-    var touch = document.createElement("div");
-    touch.className = "touch";
-    bindGestures(touch, i);
-    box.appendChild(touch);
-
-    slide.dataset.playing = "1";
-    frame = { slide: slide, el: f, paused: false };
+  function loadYT() {
+    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+    if (ytPromise) return ytPromise;
+    ytPromise = new Promise(function (resolve, reject) {
+      var done = false;
+      window.onYouTubeIframeAPIReady = function () { done = true; resolve(window.YT); };
+      var s = document.createElement("script");
+      s.src = YT_API_URL;
+      s.async = true;
+      s.onerror = function () { if (!done) reject(new Error("yt-api")); };
+      document.head.appendChild(s);
+      setTimeout(function () {
+        if (done) return;
+        if (window.YT && window.YT.Player) { done = true; resolve(window.YT); }
+      }, 9000);
+    });
+    return ytPromise;
   }
 
-  function ytCommand(fn) {
-    if (!frame || !frame.el.contentWindow) return;
-    frame.el.contentWindow.postMessage(
-      JSON.stringify({ event: "command", func: fn, args: [] }), YT_ORIGIN
-    );
+  function slideAt(i) { return feed.querySelector('.slide[data-i="' + i + '"]'); }
+  function stateAt(i) { var s = slideAt(i); return s ? (s.dataset.state || "idle") : ""; }
+  function idxOfId(id) {
+    for (var k = 0; k < VIEW.length; k++) if (VIEW[k].id === id) return k;
+    return -1;
+  }
+
+  /* 프레임을 화면 가득 덮도록(가로 영상은 위아래를 잘라) 맞춘다 */
+  function sizeFrame(entry) {
+    if (!entry || !entry.player) return;
+    var f = null;
+    try { f = entry.player.getIframe(); } catch (e) { return; }
+    if (!f || !f.parentNode) return;
+    var box = f.parentNode;
+    var W = box.clientWidth || window.innerWidth || 360;
+    var H = box.clientHeight || window.innerHeight || 640;
+    var ar = entry.ar || 1.7778;
+    f.style.position = "absolute";
+    f.style.left = "50%";
+    f.style.top = "50%";
+    f.style.transform = "translate(-50%,-50%)";
+    f.style.width = Math.round(Math.max(W, H * ar)) + "px";
+    f.style.height = Math.round(Math.max(H, W / ar)) + "px";
+    f.style.border = "0";
+    f.style.zIndex = "1";
+    f.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+    f.setAttribute("allowfullscreen", "");
+    f.setAttribute("title", entry.title || "춤 영상");
+  }
+
+  function ensurePlayer(i) {
+    var v = VIEW[i];
+    if (!v) return Promise.resolve(null);
+    var hit = players.get(v.id);
+    if (hit) return hit.wait;
+    var slide = slideAt(i);
+    if (!slide) return Promise.resolve(null);
+    var box = slide.querySelector(".framebox");
+    var entry = {
+      id: v.id, ar: Number(v.ar) || 1.7778, title: v.title || "",
+      player: null, ready: false, started: false, failed: false
+    };
+    entry.wait = new Promise(function (resolve) {
+      loadYT().then(function (YT) {
+        if (entry.failed) { resolve(null); return; }
+        var hostEl = document.createElement("div");
+        hostEl.className = "yt-host";
+        box.insertBefore(hostEl, box.querySelector(".touch") || null);
+        try {
+          entry.player = new YT.Player(hostEl, {
+            host: YT_HOST,
+            videoId: v.id,
+            playerVars: {
+              autoplay: 0, controls: 0, rel: 0, modestbranding: 1, playsinline: 1,
+              iv_load_policy: 3, fs: 0, disablekb: 1, hl: "ko",
+              loop: 1, playlist: v.id,
+              enablejsapi: 1, origin: location.origin
+            },
+            events: {
+              onReady: function () {
+                entry.ready = true;
+                sizeFrame(entry);
+                try { entry.player.unMute(); entry.player.setVolume(100); } catch (e) {}
+                resolve(entry);
+              },
+              onStateChange: function (e) {
+                if (e.data === 1 || e.data === 3) entry.started = true;
+                if (e.data === 1) hidePosterOf(entry.id);   // 첫 프레임이 나오면 포스터를 걷는다
+                if (e.data === 0) {
+                  var k = idxOfId(entry.id);          // 반복 재생이 안 걸린 경우 대비
+                  if (k >= 0) showPoster(k, "idle");
+                }
+              },
+              onError: function () { entry.failed = true; resolve(null); }
+            }
+          });
+        } catch (e2) { entry.failed = true; resolve(null); }
+      }).catch(function () { entry.failed = true; resolve(null); });
+    });
+    players.set(v.id, entry);
+    return entry.wait;
+  }
+
+  function showPoster(i, state) {
+    var slide = slideAt(i);
+    if (!slide) return;
+    var box = slide.querySelector(".framebox");
+    var poster = slide.querySelector(".poster");
+    var btn = slide.querySelector(".play");
+    if (state) slide.dataset.state = state;
+    if (box) box.classList.remove("on");
+    if (poster) poster.style.visibility = "";
+    if (btn) btn.classList.remove("hide");
+  }
+
+  function hidePosterOf(id) {
+    var k = idxOfId(id);
+    if (k < 0 || stateAt(k) !== "playing") return;
+    var poster = slideAt(k).querySelector(".poster");
+    if (poster) poster.style.visibility = "hidden";
+  }
+
+  /* auto=true 는 스크롤 정착에 의한 자동 재생(막히면 재생 버튼으로 되돌린다) */
+  function startAt(i, auto) {
+    var v = VIEW[i];
+    var slide = slideAt(i);
+    if (!v || !slide) return;
+    var box = slide.querySelector(".framebox");
+    var btn = slide.querySelector(".play");
+    slide.dataset.state = "playing";
+    box.classList.add("on");
+    if (btn) btn.classList.add("hide");
+    if (!box.querySelector(".touch")) {
+      var touch = document.createElement("div");
+      touch.className = "touch";
+      bindGestures(touch, i);
+      box.appendChild(touch);
+    }
+    ensurePlayer(i).then(function (entry) {
+      if (slide.dataset.state !== "playing") return;
+      if (!entry || entry.failed || !entry.ready) {
+        showPoster(i, "idle");
+        if (entry && entry.failed) toast("이 영상은 앱에서 바로 재생할 수 없어요");
+        return;
+      }
+      try { entry.player.playVideo(); } catch (e) {}
+      watchStart(i, entry, auto);
+    });
+  }
+
+  function watchStart(i, entry, auto) {
+    setTimeout(function () {
+      if (entry.started) return;
+      if (stateAt(i) !== "playing" || idx !== i) return;
+      canAuto = false;                 // 정책에 막힌 것으로 보고 재생 버튼을 다시 보여 준다
+      showPoster(i, "idle");
+    }, auto ? 1800 : 3200);
+  }
+
+  function pauseAt(i, state) {
+    var v = VIEW[i];
+    if (v) {
+      var entry = players.get(v.id);
+      if (entry && entry.player && entry.ready) { try { entry.player.pauseVideo(); } catch (e) {} }
+    }
+    showPoster(i, state || "idle");
+  }
+
+  function togglePause(i) {
+    if (stateAt(i) === "playing") { pauseAt(i, "paused"); return; }
+    canAuto = true;
+    startAt(i, false);
+  }
+
+  function onPlayTap(i, e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    markGesture();
+    startAt(i, false);
   }
 
   function bindGestures(node, i) {
-    var sy = 0, sx = 0, moved = false;
+    var sy = 0, sx = 0, moved = false, touchedAt = 0;
     node.addEventListener("touchstart", function (e) {
       sy = e.touches[0].clientY; sx = e.touches[0].clientX; moved = false;
     }, { passive: true });
@@ -516,53 +680,95 @@
       if (Math.abs(e.touches[0].clientY - sy) > 18) moved = true;
     }, { passive: true });
     node.addEventListener("touchend", function (e) {
+      markGesture();
+      touchedAt = Date.now();
       var dy = e.changedTouches[0].clientY - sy;
       var dx = e.changedTouches[0].clientX - sx;
       if (Math.abs(dy) > 46 && Math.abs(dy) > Math.abs(dx)) { goTo(i + (dy < 0 ? 1 : -1)); return; }
-      if (!moved) togglePause();
+      if (!moved) togglePause(i);
+    });
+    node.addEventListener("click", function () {
+      if (Date.now() - touchedAt < 600) return;   // 터치로 이미 처리했다
+      markGesture();
+      togglePause(i);
     });
   }
 
-  function togglePause() {
-    if (!frame) return;
-    frame.paused = !frame.paused;
-    ytCommand(frame.paused ? "pauseVideo" : "playVideo");
-  }
-
-  function unloadFrame() {
-    if (!frame) return;
-    var s = frame.slide;
-    try { s.querySelector("iframe").remove(); } catch (e) {}
-    try { s.querySelector(".touch").remove(); } catch (e) {}
-    s.dataset.playing = "0";
-    var poster = s.querySelector(".poster");
-    if (poster) poster.style.visibility = "";
-    if (!s.querySelector(".play")) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "play";
-      b.setAttribute("aria-label", "재생");
-      b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M8 4.8v14.4L19 12z"/></svg>';
-      var ii = Number(s.dataset.i);
-      b.addEventListener("click", function (e) { e.stopPropagation(); play(ii); });
-      s.querySelector(".framebox").appendChild(b);
-    }
-    frame = null;
-  }
-
-  /* ── 스크롤 추적 ──────────────────────── */
+  /* ── 스크롤 추적 + 정착 후 자동 재생 ────── */
   var io = null;
+
   function observeSlides() {
     if (io) io.disconnect();
     io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
-        if (en.isIntersecting && en.intersectionRatio > 0.55) {
-          var i = Number(en.target.dataset.i);
-          if (i !== idx) { idx = i; unloadFrame(); updateCounter(); }
-        }
+        if (!en.isIntersecting || en.intersectionRatio <= 0.55) return;
+        var i = Number(en.target.dataset.i);
+        if (i === idx) return;
+        idx = i;                 // 재생은 스냅이 멈춘 뒤(onSettle)에 시작한다
+        parkExcept(i);
+        updateCounter();
       });
     }, { root: feed, threshold: [0.2, 0.55, 0.9] });
     Array.prototype.forEach.call(feed.querySelectorAll(".slide"), function (s) { io.observe(s); });
+  }
+
+  function parkExcept(i) {
+    Array.prototype.forEach.call(feed.querySelectorAll(".slide"), function (s) {
+      var j = Number(s.dataset.i);
+      if (j === i) return;
+      if (s.dataset.state === "playing" || s.dataset.state === "paused") pauseAt(j, "idle");
+    });
+  }
+
+  /* 메모리를 보고 재생기(iframe)는 현재 ±1개만 유지한다 */
+  function trimPlayers() {
+    var keep = {};
+    [idx - 1, idx, idx + 1].forEach(function (j) {
+      var v = VIEW[j];
+      if (v) keep[v.id] = 1;
+    });
+    players.forEach(function (entry, id) {
+      if (keep[id]) return;
+      try { if (entry.player && entry.player.destroy) entry.player.destroy(); } catch (e) {}
+      players.delete(id);
+    });
+  }
+
+  function preloadNext() {
+    if (!gestureSeen || idx + 1 >= VIEW.length) return;
+    setTimeout(function () {
+      if (idx + 1 < VIEW.length) ensurePlayer(idx + 1);
+    }, 800);
+  }
+
+  function onSettle() {
+    if (!VIEW.length) return;
+    var h = feed.clientHeight || 1;
+    var i = Math.max(0, Math.min(VIEW.length - 1, Math.round(feed.scrollTop / h)));
+    if (i !== idx) { idx = i; updateCounter(); }
+    parkExcept(idx);
+    trimPlayers();
+    if (!gestureSeen || !canAuto) return;     // 아직 한 번도 안 만졌으면 재생 버튼 그대로
+    var slide = slideAt(idx);
+    if (!slide || slide.dataset.state !== "idle") return;
+    startAt(idx, true);
+    preloadNext();
+  }
+
+  feed.addEventListener("scroll", function () {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(onSettle, 150);   // 스냅이 멈출 때까지 기다린다
+  }, { passive: true });
+
+  window.addEventListener("resize", function () {
+    players.forEach(function (entry) { sizeFrame(entry); });
+  });
+
+  function destroyAll() {
+    players.forEach(function (entry) {
+      try { if (entry.player && entry.player.destroy) entry.player.destroy(); } catch (e) {}
+    });
+    players.clear();
   }
 
   function updateCounter() {
@@ -587,10 +793,10 @@
     if (e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); goTo(idx + 1); }
     if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); goTo(idx - 1); }
     if (e.key === " ") {
-      var s = feed.querySelector('.slide[data-i="' + idx + '"]');
-      if (!s) return;
+      if (!slideAt(idx)) return;
       e.preventDefault();
-      if (s.dataset.playing === "1") togglePause(); else play(idx);
+      markGesture();
+      togglePause(idx);
     }
   });
 
@@ -598,11 +804,13 @@
   function openDeepLink() {
     var id = "";
     try { id = new URLSearchParams(location.search).get("v") || ""; } catch (e) {}
-    if (!id) return;
+    if (!id) return false;
     var hit = VIEW.findIndex(function (v) { return v.id === id; });
-    if (hit < 0) return;
+    if (hit < 0) return false;
     idx = hit;
     setTimeout(function () { goTo(hit); updateCounter(); }, 50);
+    setTimeout(onSettle, 900);      // 이동이 끝난 자리에서 자동 재생
+    return true;
   }
 
   /* ── 공유 ─────────────────────────────── */
@@ -746,6 +954,7 @@
 
   /* ── 시작 ─────────────────────────────── */
   renderInAppBar();
+  loadYT().catch(function () {});   // 첫 재생이 빨라지도록 API를 미리 받아 둔다
   loadData().then(function () {
     var hint = $("#hint");
     hint.classList.add("show");
