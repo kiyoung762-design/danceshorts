@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-k">
+<meta name="app-build" content="2026-12-14-l">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="춤쇼츠">
 <meta property="og:title" content="춤쇼츠 — 웃긴 춤만 모아 봐요">
-<meta property="og:description" content="웃긴 춤 영상을 한 화면에 하나씩. 위아래로 넘겨 보세요.">
+<meta property="og:description" content="웃긴 춤 영상을 한 화면에 하나씩. 옆으로 넘겨 보세요.">
 <meta property="og:image" content="icon-512.png">
 <meta property="og:type" content="website">
 <style>
@@ -45,8 +45,10 @@
   .feed{
     position:fixed; top:0; bottom:0; left:50%; transform:translateX(-50%); z-index:10;
     width:var(--app-w); max-width:100%;
-    overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
-    scroll-snap-type:y mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none;
+    display:flex; flex-direction:row;                 /* 영상은 옆으로 나란히 */
+    overflow-x:auto; overflow-y:hidden; overscroll-behavior:contain;
+    scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none;
+    touch-action:pan-x;                               /* 손가락은 좌우로만 넘긴다 */
     background:#000;
   }
   .feed::-webkit-scrollbar{display:none}
@@ -63,24 +65,30 @@
   }
   .slide{
     position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always;
+    flex:0 0 100%; width:100%; max-width:100%;
     display:flex; flex-direction:column; justify-content:flex-end; gap:16px;   /* 캡션은 화면 아래에 */
     padding:calc(var(--top-h) + var(--chips-h) + env(safe-area-inset-top) + 12px) 16px
             calc(20px + env(safe-area-inset-bottom));
   }
 
-  /* 영상 프레임 — 틱톡처럼 화면 가득 (가로 영상은 위아래를 살짝 잘라 덮는다) */
+  /* 영상 프레임 — 세로 쇼츠는 화면 가득, 가로 영상은 원래 비율 그대로 세로 중앙(위아래 여백) */
   .framebox{
     position:absolute; inset:0; z-index:1; margin:0;
     width:100%; height:100%;
     border-radius:0; overflow:hidden; background:#08080a;
   }
+  .slide.land .framebox{background:transparent}      /* 가로 영상의 위아래는 앰비언트 배경 */
   .framebox .poster{
     position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:2;
   }
+  .slide.land .framebox .poster{object-fit:contain}  /* 가로 영상 미리보기도 잘리지 않게 */
+  .slide.land::after{                                /* 가로 영상용 비네트는 조금 옅게 */
+    background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,0) 20%,
+      rgba(0,0,0,0) 56%,rgba(0,0,0,.74) 100%);
+  }
   .framebox iframe{
     position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
-    width:max(100vw, calc(100dvh * var(--ar, 1.7778)));
-    height:max(100dvh, calc(100vw / var(--ar, 1.7778)));
+    width:100%; height:100%;                    /* 실제 크기는 sizeFrame이 px로 맞춘다 */
     border:0; z-index:1;
     opacity:0; transition:opacity .18s ease;   /* 실제로 재생을 시작할 때만 보인다 */
   }
@@ -193,7 +201,8 @@
 
   /* ── 빈 화면 ───────────────────────────── */
   .empty{
-    height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    flex:0 0 100%; height:100%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
     gap:14px; text-align:center; padding:28px; color:var(--dim); font-size:13.5px; line-height:1.6;
   }
   .empty b{color:#fff; font-weight:600; font-size:15px}
@@ -238,7 +247,7 @@
   <div class="empty"><b>춤쇼츠</b><p>춤 영상을 불러오는 중…</p></div>
 </main>
 
-<div class="hint" id="hint">위아래로 넘겨 보세요</div>
+<div class="hint" id="hint">옆으로 넘겨 보세요</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -362,15 +371,16 @@
     idx = 0;
     updateCounter();
     if (reset) {
-      feed.scrollTop = 0;
+      feed.scrollLeft = 0;
       observeSlides();
       if (!openDeepLink()) setTimeout(onSettle, 60);   // 제스처가 이미 있으면 첫 영상도 바로 재생
     }
   }
 
   function makeSlide(v, i) {
+    var ar = Number(v.ar) || 1.7778;
     var el = document.createElement("section");
-    el.className = "slide";
+    el.className = "slide" + (ar >= 1 ? " land" : "");   // 가로 영상은 잘리지 않게 전체 보이기
     el.dataset.i = String(i);
     el.dataset.id = v.id;
     el.dataset.state = "idle";
@@ -378,7 +388,7 @@
 
     var box = document.createElement("div");
     box.className = "framebox";
-    box.style.setProperty("--ar", String(v.ar || 1.7778));
+    box.style.setProperty("--ar", String(ar));
 
     var img = document.createElement("img");
     img.className = "poster";
@@ -519,7 +529,7 @@
     return -1;
   }
 
-  /* 프레임을 화면 가득 덮도록(가로 영상은 위아래를 잘라) 맞춘다 */
+  /* 프레임 크기 — 세로 쇼츠는 화면을 가득 덮고, 가로 영상은 폭 100%·비율 유지로 세로 중앙에 둔다 */
   function sizeFrame(entry) {
     if (!entry || !entry.player) return;
     var f = null;
@@ -529,12 +539,22 @@
     var W = box.clientWidth || window.innerWidth || 360;
     var H = box.clientHeight || window.innerHeight || 640;
     var ar = entry.ar || 1.7778;
+    var w, h;
+    if (ar >= 1) {
+      w = W; h = Math.round(W / ar);
+      if (h > H) { h = H; w = Math.round(H * ar); }   // 안전장치: 어떤 비율이든 화면 밖으로 나가지 않게
+    } else {
+      w = Math.round(Math.max(W, H * ar));
+      h = Math.round(Math.max(H, W / ar));
+    }
     f.style.position = "absolute";
     f.style.left = "50%";
     f.style.top = "50%";
+    f.style.right = "auto";
+    f.style.bottom = "auto";
     f.style.transform = "translate(-50%,-50%)";
-    f.style.width = Math.round(Math.max(W, H * ar)) + "px";
-    f.style.height = Math.round(Math.max(H, W / ar)) + "px";
+    f.style.width = w + "px";
+    f.style.height = h + "px";
     f.style.border = "0";
     f.style.zIndex = "1";
     f.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
@@ -681,19 +701,24 @@
   }
 
   function bindGestures(node, i) {
-    var sy = 0, sx = 0, moved = false, touchedAt = 0;
+    var sx = 0, sy = 0, sl = 0, moved = false, touchedAt = 0;
     node.addEventListener("touchstart", function (e) {
-      sy = e.touches[0].clientY; sx = e.touches[0].clientX; moved = false;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; sl = feed.scrollLeft; moved = false;
     }, { passive: true });
     node.addEventListener("touchmove", function (e) {
-      if (Math.abs(e.touches[0].clientY - sy) > 18) moved = true;
+      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+      if (Math.abs(dx) > 14 || Math.abs(dy) > 14) moved = true;
     }, { passive: true });
     node.addEventListener("touchend", function (e) {
       markGesture();
       touchedAt = Date.now();
-      var dy = e.changedTouches[0].clientY - sy;
       var dx = e.changedTouches[0].clientX - sx;
-      if (Math.abs(dy) > 46 && Math.abs(dy) > Math.abs(dx)) { goTo(i + (dy < 0 ? 1 : -1)); return; }
+      var dy = e.changedTouches[0].clientY - sy;
+      var slid = Math.abs(feed.scrollLeft - sl);           // 손으로 이미 옆으로 넘겼는지
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) && slid < feed.clientWidth * 0.3) {
+        goTo(i + (dx < 0 ? 1 : -1));
+        return;
+      }
       if (!moved) togglePause(i);
     });
     node.addEventListener("click", function () {
@@ -752,8 +777,8 @@
 
   function onSettle() {
     if (!VIEW.length) return;
-    var h = feed.clientHeight || 1;
-    var i = Math.max(0, Math.min(VIEW.length - 1, Math.round(feed.scrollTop / h)));
+    var w = feed.clientWidth || 1;
+    var i = Math.max(0, Math.min(VIEW.length - 1, Math.round(feed.scrollLeft / w)));
     if (i !== idx) { idx = i; updateCounter(); }
     parkExcept(idx);
     trimPlayers();
@@ -768,6 +793,20 @@
     clearTimeout(settleTimer);
     settleTimer = setTimeout(onSettle, 150);   // 스냅이 멈출 때까지 기다린다
   }, { passive: true });
+
+  /* 마우스 휠(위아래로 굴리는 휠)도 옆으로 넘기기로 쓴다 */
+  var wheelAcc = 0, wheelLock = 0;
+  feed.addEventListener("wheel", function (e) {
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;   // 트랙패드 좌우는 브라우저 기본 동작
+    if (Date.now() < wheelLock) return;
+    wheelAcc += e.deltaY;
+    if (Math.abs(wheelAcc) < 40) return;
+    e.preventDefault();
+    var dir = wheelAcc > 0 ? 1 : -1;
+    wheelAcc = 0;
+    wheelLock = Date.now() + 550;
+    goTo(idx + dir);
+  }, { passive: false });
 
   window.addEventListener("resize", function () {
     players.forEach(function (entry) { sizeFrame(entry); });
@@ -787,8 +826,9 @@
   function goTo(i) {
     if (!VIEW.length) return;
     i = Math.max(0, Math.min(VIEW.length - 1, i));
-    var el = feed.querySelector('.slide[data-i="' + i + '"]');
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    var w = feed.clientWidth || 1;
+    try { feed.scrollTo({ left: i * w, behavior: "smooth" }); }
+    catch (e) { feed.scrollLeft = i * w; }
   }
 
   $("#randomBtn").addEventListener("click", function () {
@@ -799,8 +839,8 @@
   });
 
   document.addEventListener("keydown", function (e) {
-    if (e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); goTo(idx + 1); }
-    if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); goTo(idx - 1); }
+    if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); goTo(idx + 1); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); goTo(idx - 1); }
     if (e.key === " ") {
       if (!slideAt(idx)) return;
       e.preventDefault();
@@ -904,7 +944,7 @@
   function shareApp() {
     var url = appUrl();
     var title = "춤쇼츠 — 웃긴 춤만 모아 봐요";
-    var desc = "위아래로 넘기면 웃긴 춤이 한 편씩. " + IOS_HINT;
+    var desc = "옆으로 넘기면 웃긴 춤이 한 편씩. " + IOS_HINT;
     return send({
       title: title, description: desc, imageUrl: appUrl() + "icon-512.png",
       link: { mobileWebUrl: url, webUrl: url }, url: url,
