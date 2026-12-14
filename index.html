@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-l">
+<meta name="app-build" content="2026-12-14-m">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -833,6 +833,14 @@
     if (!VIEW.length) return;
     i = Math.max(0, Math.min(VIEW.length - 1, i));
     var w = feed.clientWidth || 1;
+    // 여러 칸 건너뛰기(랜덤·딥링크)는 부드러운 스크롤이 중간 스냅에 막히므로 즉시 이동한다
+    if (Math.abs(i - idx) > 1) {
+      feed.scrollLeft = i * w;
+      idx = i;
+      updateCounter();
+      setTimeout(onSettle, 180);
+      return;
+    }
     try { feed.scrollTo({ left: i * w, behavior: "smooth" }); }
     catch (e) { feed.scrollLeft = i * w; }
   }
