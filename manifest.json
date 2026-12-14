@@ -1,7 +1,7 @@
 {
-  "name": "사건파일 - 실화 범죄·미스터리 한 편씩",
+  "name": "사건파일 - 광고 없이 보는 실화 범죄·미스터리 한 편씩",
   "short_name": "사건파일",
-  "description": "실화 범죄·미스터리 스토리 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.",
+  "description": "광고 없이 보는 실화 범죄·미스터리 영상을 한 화면에 하나씩. 원본 영상은 유튜브에서 그대로 재생됩니다.",
   "lang": "ko",
   "start_url": "./index.html",
   "scope": "./",
@@ -9,11 +9,34 @@
   "orientation": "portrait",
   "background_color": "#0a0a0f",
   "theme_color": "#0a0a0f",
-  "categories": ["entertainment", "news"],
+  "categories": [
+    "entertainment",
+    "news"
+  ],
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
