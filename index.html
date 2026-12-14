@@ -408,17 +408,24 @@
     }
   }
 
-  /* 시작 위치 — 직전에 본 영상은 피해서 고른다 */  var lastStartId = "";
+  /* 시작 위치 — 직전에 본 영상은 피해서 고른다(앱을 다시 열어도 기억) */
+  var LAST_START_KEY = "danceshorts_last_start";
+  var lastStartId = "";
+  try { lastStartId = localStorage.getItem(LAST_START_KEY) || ""; } catch (e) {}
   function pickStartAt() {
     var n = VIEW.length;
-    if (n < 2) { lastStartId = VIEW[0] ? VIEW[0].id : ""; return 0; }
+    if (n < 2) { rememberStart(VIEW[0] ? VIEW[0].id : ""); return 0; }
     var pool = [];
     for (var k = 0; k < n; k++) {
       if (!VIEW[k] || VIEW[k].id !== lastStartId) pool.push(k);
     }
     var pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 0;
-    lastStartId = VIEW[pick] ? VIEW[pick].id : "";
+    rememberStart(VIEW[pick] ? VIEW[pick].id : "");
     return pick;
+  }
+  function rememberStart(id) {
+    lastStartId = id;
+    try { localStorage.setItem(LAST_START_KEY, id); } catch (e) {}
   }
 
   /* 랜덤 시작 지점의 미리보기는 바로 받아 둔다(가로 스크롤 안의 lazy 이미지가 늦게 뜨지 않게) */
