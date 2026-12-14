@@ -792,7 +792,8 @@
   }
 
   /* ── 영상 더블탭 → 가로 전체화면 ───────────
-     · 안드로이드 크롬: 그 슬라이드를 전체화면으로 올리고 화면을 가로로 고정한다.
+     · 안드로이드 크롬: 페이지 전체를 전체화면으로 올리고 화면을 가로로 고정한다.
+       넘겨도 전체화면이 유지되며, 직접 나갈 때까지(더블탭·뒤로가기·ESC) 계속 가로다.
      · 전체화면 API/화면 고정이 없는 브라우저(아이폰 사파리 등): 화면 UI만 걷어내고
        "폰을 가로로 돌려 주세요" 안내로 대체한다.
      · 한 번 탭(재생/일시정지)은 더블탭을 기다리느라 300ms 늦게 처리한다.
@@ -846,7 +847,7 @@
     var slide = slideAt(i), v = VIEW[i];
     if (!slide || !v) return;
     markGesture();
-    FS = { id: v.id, css: false };
+    FS = { id: v.id, css: false, syncing: true };
     document.body.classList.add("fs-on");
     setFsSlide(i);
     fsTip(slide, "두 번 탭하면 원래 화면으로");
@@ -862,9 +863,12 @@
     setTimeout(function () {
       if (!FS) return;
       if (fsElement()) {
+        if (idx !== i) { idx = i; updateCounter(); parkExcept(i); }   // 전체화면 전환 중 흘러간 스크롤 되돌리기
+        setFsSlide(i);
         lockLandscape();
-        alignTo(idx);
+        alignTo(i);
         refreshSoon();
+        setTimeout(function () { if (FS) FS.syncing = false; }, 350);
       } else cssFallback(slide);
     }, 300);
   }
@@ -897,6 +901,8 @@
     lockLandscape();
     if (isTouch()) toast("폰을 가로로 돌리면 영상이 꽉 차요");
     refreshSoon();
+    alignTo(idx);
+    setTimeout(function () { if (FS) FS.syncing = false; }, 400);
   }
 
   /* 화면을 가로로 고정 — 지원 여부는 기능 감지로 */
@@ -958,7 +964,7 @@
     document.addEventListener(ev, function () {
       if (!FS) return;
       if (fsElement()) { refreshSoon(); return; }
-      if (!FS.css) finishFs();        // 뒤로가기·ESC로 나왔다
+      finishFs();          // 뒤로가기·ESC로 나왔다
     });
   });
 
@@ -970,6 +976,7 @@
     io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting || en.intersectionRatio <= 0.55) return;
+        if (FS && FS.syncing) return;
         var i = Number(en.target.dataset.i);
         if (i === idx) return;
         idx = i;                 // 재생은 스냅이 멈춘 뒤(onSettle)에 시작한다
@@ -1014,6 +1021,7 @@
     if (!VIEW.length) return;
     var w = feed.clientWidth || 1;
     var i = Math.max(0, Math.min(VIEW.length - 1, Math.round(feed.scrollLeft / w)));
+    if (FS && FS.syncing) return;
     if (i !== idx) { idx = i; updateCounter(); }
     if (FS) setFsSlide(idx);
     parkExcept(idx);
