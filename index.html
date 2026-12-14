@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-b">
+<meta name="app-build" content="2026-12-14-c">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -58,7 +58,7 @@
     content:""; position:absolute; inset:-30px; background-image:inherit;
     background-size:cover; background-position:center; filter:blur(28px) brightness(.35);
   }
-  .poster{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; z-index:1}
+  .poster{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1}
   .stage iframe{position:absolute; inset:0; width:100%; height:100%; border:0; z-index:2}
   .touch{position:absolute; inset:0; z-index:3}          /* 재생 중 제스처 층 (넘기기·일시정지) */
 
@@ -72,8 +72,8 @@
   .play:active{transform:translate(-50%,-50%) scale(.95)}
 
   .scrim{position:absolute; left:0; right:0; z-index:3; pointer-events:none}
-  .scrim.top{top:0; height:170px; background:linear-gradient(180deg,rgba(0,0,0,.65),rgba(0,0,0,0))}
-  .scrim.bottom{bottom:0; height:240px; background:linear-gradient(0deg,rgba(0,0,0,.80),rgba(0,0,0,0))}
+  .scrim.top{top:0; height:150px; background:linear-gradient(180deg,rgba(0,0,0,.60),rgba(0,0,0,0))}
+  .scrim.bottom{bottom:0; height:215px; background:linear-gradient(0deg,rgba(0,0,0,.78),rgba(0,0,0,0))}
 
   /* ── 하단 정보 ──────────────────────────── */
   .info{
