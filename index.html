@@ -971,8 +971,18 @@
   });
 
   if ("serviceWorker" in navigator) {
+    // 새 버전이 깔리면 한 번만 자동 새로고침해 바로 적용한다 (무한 새로고침 방지 플래그)
+    var refreshing = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (refreshing) return;
+      refreshing = true;
+      location.reload();
+    });
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      navigator.serviceWorker.register("sw.js").then(function (reg) {
+        // 열려 있는 동안에도 5분마다 업데이트를 확인한다
+        setInterval(function () { reg.update().catch(function () {}); }, 300000);
+      }).catch(function () {});
     });
   }
 })();
