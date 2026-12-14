@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
+<meta name="description" content="숏폼에서 도는 웃긴 춤을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="춤쇼츠">
+<meta property="og:title" content="춤쇼츠 — 웃긴 춤만 모아 봐요">
+<meta property="og:description" content="웃긴 춤 영상을 한 화면에 하나씩. 위아래로 넘겨 보세요.">
+<meta property="og:image" content="icon-512.png">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --bg:#0a0a0f; --card:#15151d; --card2:#1d1d28;
+    --pink:#ff2d78; --purple:#8b2be2; --txt:#fff; --dim:#9aa0ad;
+    --line:rgba(255,255,255,.10);
+    --top-h:56px; --chips-h:48px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; overscroll-behavior:none;
+  }
+  button{font:inherit; color:inherit; background:none; border:0; cursor:pointer}
+  a{color:inherit}
+
+  /* ── 상단 바 ─────────────────────────────── */
+  .top{
+    position:fixed; inset:0 0 auto 0; z-index:30; height:var(--top-h);
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:0 14px; padding-top:env(safe-area-inset-top);
+    height:calc(var(--top-h) + env(safe-area-inset-top));
+    background:linear-gradient(180deg,rgba(10,10,15,.96),rgba(10,10,15,.72));
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:center; gap:9px; min-width:0}
+  .brand img{width:30px; height:30px; border-radius:9px; flex:none}
+  .brand h1{margin:0; font-size:16.5px; font-weight:800; letter-spacing:-.3px; line-height:1.1}
+  .brand p{margin:1px 0 0; font-size:11px; color:var(--dim); font-variant-numeric:tabular-nums}
+  .top-actions{display:flex; gap:6px; flex:none}
+  .icon-btn{
+    width:36px; height:36px; border-radius:12px; display:grid; place-items:center;
+    background:var(--card2); border:1px solid var(--line); font-size:16px; line-height:1;
+  }
+  .icon-btn:active{transform:scale(.94)}
+
+  /* ── 태그 칩 ─────────────────────────────── */
+  .chips{
+    position:fixed; z-index:29; left:0; right:0;
+    top:calc(var(--top-h) + env(safe-area-inset-top));
+    height:var(--chips-h); display:flex; gap:7px; align-items:center;
+    padding:0 14px; overflow-x:auto; scrollbar-width:none;
+    background:rgba(10,10,15,.86); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none; height:32px; padding:0 13px; border-radius:999px; font-size:13px; font-weight:600;
+    color:#c9ccd4; background:var(--card2); border:1px solid var(--line); white-space:nowrap;
+    transition:background .15s,color .15s,border-color .15s;
+  }
+  .chip[aria-pressed="true"]{
+    color:#fff; border-color:transparent;
+    background:linear-gradient(135deg,var(--pink),var(--purple));
+  }
+
+  /* ── 피드 ────────────────────────────────── */
+  .feed{
+    position:fixed; inset:0; z-index:10; overflow-y:auto; overflow-x:hidden;
+    scroll-snap-type:y mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none;
+  }
+  .feed::-webkit-scrollbar{display:none}
+  .slide{
+    height:100%; scroll-snap-align:start; scroll-snap-stop:always;
+    display:flex; flex-direction:column; gap:10px;
+    padding:calc(var(--top-h) + var(--chips-h) + env(safe-area-inset-top) + 10px) 14px
+            calc(14px + env(safe-area-inset-bottom));
+  }
+  .player{
+    position:relative; flex:1 1 auto; min-height:0; border-radius:20px; overflow:hidden;
+    background:#000 center/cover no-repeat; border:1px solid var(--line);
+    box-shadow:0 12px 40px rgba(0,0,0,.55);
+  }
+  .player .poster{
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+    filter:saturate(1.02);
+  }
+  .player .shade{
+    position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(120% 80% at 50% 100%,rgba(0,0,0,.55),rgba(0,0,0,0) 60%);
+  }
+  .player iframe{position:absolute; inset:0; width:100%; height:100%; border:0; display:block}
+  .play-badge{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    gap:0; background:rgba(0,0,0,.06);
+  }
+  .play-badge span{
+    width:68px; height:68px; border-radius:999px; display:grid; place-items:center;
+    background:rgba(255,255,255,.94); color:#111; font-size:24px; padding-left:5px;
+    box-shadow:0 8px 26px rgba(0,0,0,.45);
+    transition:transform .16s;
+  }
+  .play-badge:active span{transform:scale(.93)}
+  .player .yt-hint{
+    position:absolute; left:10px; bottom:10px; z-index:3;
+    font-size:10.5px; color:rgba(255,255,255,.72); background:rgba(0,0,0,.5);
+    padding:3px 8px; border-radius:999px; pointer-events:none;
+  }
+
+  .meta{padding:0 2px}
+  .pill{
+    display:inline-block; font-size:11px; font-weight:700; color:#ffd9e6;
+    background:rgba(255,45,120,.18); border:1px solid rgba(255,45,120,.34);
+    padding:3px 9px; border-radius:999px; margin-bottom:6px;
+  }
+  .title{margin:0; font-size:16px; font-weight:800; line-height:1.34; letter-spacing:-.2px;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  .sub{margin:4px 0 0; font-size:12px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+  .actions{display:flex; gap:8px; align-items:stretch}
+  .act{
+    flex:1 1 0; min-width:0; height:44px; border-radius:14px; background:var(--card2);
+    border:1px solid var(--line); display:flex; align-items:center; justify-content:center; gap:6px;
+    font-size:13px; font-weight:700; color:#dfe2e8;
+  }
+  .act:active{transform:scale(.97)}
+  .act.small{flex:0 0 44px}
+  .act.liked{color:#fff; background:linear-gradient(135deg,rgba(255,45,120,.9),rgba(180,30,110,.9)); border-color:transparent}
+  .act .em{font-size:15px; line-height:1}
+
+  /* ── 좌우 넘김 버튼 ──────────────────────── */
+  .navs{position:fixed; z-index:22; right:8px; bottom:calc(78px + env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; gap:8px}
+  .navs button{
+    width:42px; height:42px; border-radius:999px; display:grid; place-items:center;
+    background:rgba(30,30,40,.82); border:1px solid var(--line); color:#fff; font-size:16px;
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  }
+  .navs button:active{transform:scale(.92)}
+
+  /* ── 힌트·토스트·오류 ────────────────────── */
+  .hint{
+    position:fixed; z-index:25; left:50%; transform:translateX(-50%);
+    top:calc(var(--top-h) + var(--chips-h) + env(safe-area-inset-top) + 16px);
+    padding:7px 14px; border-radius:999px; font-size:12px; color:#fff;
+    background:rgba(0,0,0,.62); border:1px solid var(--line); pointer-events:none;
+    opacity:0; transition:opacity .4s; white-space:nowrap;
+  }
+  .hint.show{opacity:1}
+  .toast{
+    position:fixed; z-index:60; left:50%; bottom:calc(26px + env(safe-area-inset-bottom));
+    transform:translate(-50%,20px); max-width:86vw; text-align:center;
+    padding:11px 16px; border-radius:14px; font-size:13px; line-height:1.4;
+    background:rgba(22,22,30,.96); border:1px solid var(--line); color:#fff;
+    opacity:0; pointer-events:none; transition:opacity .22s, transform .22s;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+
+  /* ── 인앱 브라우저 안내 바 ───────────────── */
+  .inapp-bar{
+    display:none; position:fixed; z-index:70; left:8px; right:8px;
+    top:calc(6px + env(safe-area-inset-top));
+    background:rgba(24,24,34,.97); border:1px solid rgba(255,255,255,.16); border-radius:16px;
+    padding:11px 12px; box-shadow:0 10px 30px rgba(0,0,0,.5);
+  }
+  .inapp-bar.show{display:block}
+  .ib-row{display:flex; align-items:flex-start; gap:10px}
+  .ib-txt{flex:1 1 auto; min-width:0}
+  .ib-title{margin:0; font-size:13px; font-weight:800}
+  .ib-sub{margin:3px 0 0; font-size:11.5px; color:var(--dim); line-height:1.4}
+  .ib-open{
+    flex:none; height:34px; padding:0 13px; border-radius:11px; font-size:12.5px; font-weight:800; color:#fff;
+    background:linear-gradient(135deg,var(--pink),var(--purple));
+  }
+  .ib-close{flex:none; width:26px; height:26px; border-radius:8px; color:var(--dim); font-size:14px}
+
+  /* ── 빈 화면 ─────────────────────────────── */
+  .empty{
+    height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:12px; text-align:center; padding:24px; color:var(--dim); font-size:14px; line-height:1.6;
+  }
+  .empty .big{font-size:40px}
+  .empty button{
+    height:42px; padding:0 18px; border-radius:12px; font-weight:800; color:#fff;
+    background:linear-gradient(135deg,var(--pink),var(--purple));
+  }
+
+  @media (min-height:760px){
+    .title{font-size:17px}
+    .player{border-radius:22px}
+  }
+</style>
+</head>
+<body>
+
+<div class="inapp-bar" id="inappBar">
+  <div class="ib-row">
+    <div class="ib-txt">
+      <p class="ib-title">지금은 <span id="inappName">카카오톡</span> 안 브라우저예요</p>
+      <p class="ib-sub" id="inappGuide">아이폰은 사파리, 안드로이드는 크롬으로 열어 주세요</p>
+    </div>
+    <button class="ib-open" type="button" id="inappOpen">사파리로 열기</button>
+    <button class="ib-close" type="button" id="inappClose" aria-label="안내 닫기">✕</button>
+  </div>
+</div>
+
+<header class="top">
+  <div class="brand">
+    <img src="icon-192.png" alt="">
+    <div>
+      <h1>춤쇼츠</h1>
+      <p id="counter">웃긴 춤 모아 보기</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="icon-btn" id="randomBtn" type="button" aria-label="랜덤 재생" title="랜덤 재생">🔁</button>
+    <button class="icon-btn" id="shareAppBtn" type="button" aria-label="앱 공유" title="앱 공유">↗</button>
+  </div>
+</header>
+
+<nav class="chips" id="chips" aria-label="태그 필터"></nav>
+
+<main class="feed" id="feed" aria-live="polite">
+  <div class="empty"><span class="big">💃</span><p>춤 영상을 불러오는 중…</p></div>
+</main>
+
+<div class="navs">
+  <button id="prevBtn" type="button" aria-label="이전 춤">▲</button>
+  <button id="nextBtn" type="button" aria-label="다음 춤">▼</button>
+</div>
+
+<div class="hint" id="hint">위아래로 넘겨 다음 춤을 봐요</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KAKAO_KEY = "560058eeac56bf51018986bbd66d431c"; // 급똥·산타박스와 같은 카카오 JavaScript 키
+  var SDK_URL = "https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js";
+  var IOS_HINT = "아이폰은 사파리로 열어 주세요";
+  var LIKES_KEY = "danceshorts_likes";
+  var INAPP_BAR_KEY = "danceshorts_inapp_bar_dismissed";
+
+  var $ = function (s) { return document.querySelector(s); };
+  var feed = $("#feed");
+  var chipsEl = $("#chips");
+  var counterEl = $("#counter");
+
+  var ALL = [];
+  var VIEW = [];
+  var activeTag = "전체";
+  var idx = 0;
+  var likes = loadLikes();
+  var currentFrame = null;
+
+  /* ── 작은 도구들 ───────────────────────── */
+  function toast(msg) {
+    var t = $("#toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove("show"); }, 2300);
+  }
+  function loadLikes() {
+    try { return new Set(JSON.parse(localStorage.getItem(LIKES_KEY) || "[]")); }
+    catch (e) { return new Set(); }
+  }
+  function saveLikes() {
+    try { localStorage.setItem(LIKES_KEY, JSON.stringify(Array.from(likes))); } catch (e) {}
+  }
+  function isLiked(id) { return likes.has(id); }
+  function thumb(id, big) {
+    return "https://i.ytimg.com/vi/" + id + "/" + (big ? "hqdefault.jpg" : "mqdefault.jpg");
+  }
+  function appUrl() {
+    return location.href.split("#")[0].split("?")[0].replace(/[^/]*$/, "");
+  }
+  function ytWatch(id) { return "https://www.youtube.com/watch?v=" + id; }
+
+  /* ── 데이터 불러오기 ───────────────────── */
+  function loadData() {
+    return fetch("data/videos.json", { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (list) {
+        ALL = (Array.isArray(list) ? list : []).filter(function (v) {
+          return v && /^[A-Za-z0-9_-]{11}$/.test(v.id || "");
+        });
+        if (!ALL.length) throw new Error("empty");
+        renderChips();
+        buildView(true);
+      })
+      .catch(function () {
+        feed.innerHTML = '<div class="empty"><span class="big">😵</span>' +
+          '<p>춤 목록을 불러오지 못했어요.<br>잠시 뒤 다시 시도해 주세요.</p>' +
+          '<button type="button" id="retryBtn">다시 시도</button></div>';
+        var b = document.getElementById("retryBtn");
+        if (b) b.addEventListener("click", function () {
+          feed.innerHTML = '<div class="empty"><span class="big">💃</span><p>춤 영상을 불러오는 중…</p></div>';
+          loadData();
+        });
+      });
+  }
+
+  /* ── 태그 칩 ───────────────────────────── */
+  function renderChips() {
+    var tags = [];
+    ALL.forEach(function (v) {
+      if (v.tag && tags.indexOf(v.tag) < 0) tags.push(v.tag);
+    });
+    var list = ["전체"].concat(tags).concat(["❤️ 좋아요"]);
+    chipsEl.innerHTML = "";
+    list.forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = t;
+      b.setAttribute("aria-pressed", String(t === activeTag));
+      b.addEventListener("click", function () {
+        if (activeTag === t) return;
+        activeTag = t;
+        Array.prototype.forEach.call(chipsEl.children, function (c) {
+          c.setAttribute("aria-pressed", String(c.textContent === activeTag));
+        });
+        buildView(true);
+      });
+      chipsEl.appendChild(b);
+    });
+  }
+
+  function currentList() {
+    if (activeTag === "전체") return ALL.slice();
+    if (activeTag === "❤️ 좋아요") return ALL.filter(function (v) { return isLiked(v.id); });
+    return ALL.filter(function (v) { return v.tag === activeTag; });
+  }
+
+  /* ── 피드 만들기 ───────────────────────── */
+  function buildView(reset) {
+    unloadFrame();
+    VIEW = currentList();
+    feed.innerHTML = "";
+    if (!VIEW.length) {
+      feed.innerHTML = '<div class="empty"><span class="big">🫥</span>' +
+        '<p>' + (activeTag === "❤️ 좋아요" ? "아직 좋아요한 춤이 없어요.<br>마음에 드는 춤에 ❤️를 눌러 보세요." : "이 태그에는 아직 춤이 없어요.") + '</p>' +
+        (activeTag === "❤️ 좋아요" ? '<button type="button" id="goAll">전체 춤 보기</button>' : "") + '</div>';
+      var g = document.getElementById("goAll");
+      if (g) g.addEventListener("click", function () {
+        activeTag = "전체";
+        renderChips();
+        buildView(true);
+      });
+      counterEl.textContent = "0 / 0";
+      return;
+    }
+    VIEW.forEach(function (v, i) { feed.appendChild(makeSlide(v, i)); });
+    idx = 0;
+    updateCounter();
+    if (reset) {
+      feed.scrollTop = 0;
+      observeSlides();
+      openDeepLink();
+    }
+  }
+
+  function makeSlide(v, i) {
+    var el = document.createElement("section");
+    el.className = "slide";
+    el.dataset.i = String(i);
+    el.dataset.id = v.id;
+
+    var player = document.createElement("div");
+    player.className = "player";
+
+    var img = document.createElement("img");
+    img.className = "poster";
+    img.loading = i < 3 ? "eager" : "lazy";
+    img.decoding = "async";
+    img.alt = "";
+    img.src = thumb(v.id, true);
+    img.addEventListener("error", function () {
+      if (img.dataset.fb) { img.style.display = "none"; return; }
+      img.dataset.fb = "1";
+      img.src = thumb(v.id, false);
+    });
+
+    var badge = document.createElement("button");
+    badge.type = "button";
+    badge.className = "play-badge";
+    badge.setAttribute("aria-label", "영상 재생");
+    badge.innerHTML = "<span>▶</span>";
+    badge.addEventListener("click", function () { play(i); });
+
+    var hint = document.createElement("div");
+    hint.className = "yt-hint";
+    hint.textContent = "YouTube";
+
+    player.appendChild(img);
+    player.appendChild(badge);
+    player.appendChild(hint);
+
+    var meta = document.createElement("div");
+    meta.className = "meta";
+    var pill = document.createElement("span");
+    pill.className = "pill";
+    pill.textContent = v.tag || "춤";
+    var h = document.createElement("h2");
+    h.className = "title";
+    h.textContent = v.title || "웃긴 춤";
+    var sub = document.createElement("p");
+    sub.className = "sub";
+    sub.textContent = (v.channel ? v.channel + " · " : "") + "YouTube";
+    meta.appendChild(pill);
+    meta.appendChild(h);
+    meta.appendChild(sub);
+
+    var actions = document.createElement("div");
+    actions.className = "actions";
+
+    var likeBtn = document.createElement("button");
+    likeBtn.type = "button";
+    likeBtn.className = "act" + (isLiked(v.id) ? " liked" : "");
+    likeBtn.dataset.role = "like";
+    likeBtn.innerHTML = '<span class="em">' + (isLiked(v.id) ? "❤️" : "🤍") + '</span> 좋아요';
+    likeBtn.addEventListener("click", function () { toggleLike(v, likeBtn); });
+
+    var shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.className = "act";
+    shareBtn.innerHTML = '<span class="em">💬</span> 카톡 공유';
+    shareBtn.addEventListener("click", function () { shareVideo(v); });
+
+    var ytBtn = document.createElement("a");
+    ytBtn.className = "act small";
+    ytBtn.href = ytWatch(v.id);
+    ytBtn.target = "_blank";
+    ytBtn.rel = "noopener";
+    ytBtn.setAttribute("aria-label", "유튜브에서 열기");
+    ytBtn.title = "유튜브에서 열기";
+    ytBtn.innerHTML = '<span class="em">↗</span>';
+
+    actions.appendChild(likeBtn);
+    actions.appendChild(shareBtn);
+    actions.appendChild(ytBtn);
+
+    el.appendChild(player);
+    el.appendChild(meta);
+    el.appendChild(actions);
+    return el;
+  }
+
+  function toggleLike(v, btn) {
+    if (isLiked(v.id)) {
+      likes.delete(v.id);
+      btn.classList.remove("liked");
+      btn.innerHTML = '<span class="em">🤍</span> 좋아요';
+      toast("좋아요를 뺐어요");
+    } else {
+      likes.add(v.id);
+      btn.classList.add("liked");
+      btn.innerHTML = '<span class="em">❤️</span> 좋아요';
+      toast("좋아요! ❤️ 좋아요 모아 보기에서 다시 볼 수 있어요");
+    }
+    saveLikes();
+  }
+
+  /* ── 재생·정지 ─────────────────────────── */
+  function play(i) {
+    var slide = feed.querySelector('.slide[data-i="' + i + '"]');
+    if (!slide) return;
+    var v = VIEW[i];
+    if (!v) return;
+    if (slide.dataset.playing === "1") return;
+    var player = slide.querySelector(".player");
+    var badge = slide.querySelector(".play-badge");
+    var img = slide.querySelector(".poster");
+    if (badge) badge.remove();
+    if (img) img.style.visibility = "hidden";
+    slide.dataset.playing = "1";
+
+    unloadFrame();
+    var f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + v.id +
+      "?autoplay=1&playsinline=1&rel=0&modestbranding=1&hl=ko";
+    f.title = v.title || "춤 영상";
+    f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    f.allowFullscreen = true;
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    player.appendChild(f);
+    currentFrame = { slide: slide, el: f };
+  }
+
+  function unloadFrame() {
+    if (!currentFrame) return;
+    var s = currentFrame.slide;
+    try { s.querySelector("iframe").remove(); } catch (e) {}
+    s.dataset.playing = "0";
+    var img = s.querySelector(".poster");
+    if (img) img.style.visibility = "";
+    currentFrame = null;
+  }
+
+  /* ── 스크롤 위치 추적 ──────────────────── */
+  var io = null;
+  function observeSlides() {
+    if (io) io.disconnect();
+    io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting && en.intersectionRatio > 0.55) {
+          var i = Number(en.target.dataset.i);
+          if (i !== idx) {
+            idx = i;
+            unloadFrame();   // 화면을 떠난 영상은 멈춘다 (데이터·소리)
+            updateCounter();
+          }
+        }
+      });
+    }, { root: feed, threshold: [0.2, 0.55, 0.9] });
+    Array.prototype.forEach.call(feed.querySelectorAll(".slide"), function (s) { io.observe(s); });
+  }
+
+  function updateCounter() {
+    if (!VIEW.length) { counterEl.textContent = "0 / 0"; return; }
+    counterEl.textContent = (idx + 1) + " / " + VIEW.length + " · " + (activeTag === "전체" ? "전체" : activeTag);
+  }
+
+  function goTo(i, smooth) {
+    if (!VIEW.length) return;
+    i = Math.max(0, Math.min(VIEW.length - 1, i));
+    var el = feed.querySelector('.slide[data-i="' + i + '"]');
+    if (!el) return;
+    el.scrollIntoView({ behavior: smooth === false ? "auto" : "smooth", block: "start" });
+  }
+
+  $("#nextBtn").addEventListener("click", function () { goTo(idx + 1); });
+  $("#prevBtn").addEventListener("click", function () { goTo(idx - 1); });
+  $("#randomBtn").addEventListener("click", function () {
+    if (VIEW.length < 2) return;
+    var n = idx;
+    while (n === idx) n = Math.floor(Math.random() * VIEW.length);
+    goTo(n);
+    toast("랜덤으로 한 곡 💃");
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); goTo(idx + 1); }
+    if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); goTo(idx - 1); }
+    if (e.key === " " || e.key === "Enter") {
+      var s = feed.querySelector('.slide[data-i="' + idx + '"]');
+      if (s && s.dataset.playing !== "1") { e.preventDefault(); play(idx); }
+    }
+  });
+
+  /* ── 딥링크: ?v=영상ID ──────────────────── */
+  function openDeepLink() {
+    var id = "";
+    try { id = new URLSearchParams(location.search).get("v") || ""; } catch (e) {}
+    if (!id) return;
+    var hit = VIEW.findIndex(function (v) { return v.id === id; });
+    if (hit < 0) return;
+    idx = hit;
+    setTimeout(function () { goTo(hit, false); updateCounter(); }, 60);
+  }
+
+  /* ── 카카오 공유 (카카오 → OS 공유 시트 → 복사) ── */
+  var sdkPromise = null;
+  function initKakao() {
+    try {
+      if (!window.Kakao || typeof window.Kakao.init !== "function") return false;
+      if (!window.Kakao.Share) { try { window.Kakao.init(KAKAO_KEY); } catch (e) {} }
+      return !!(window.Kakao.Share && window.Kakao.isInitialized && window.Kakao.isInitialized());
+    } catch (e) { return false; }
+  }
+  function ensureKakao() {
+    if (initKakao()) return Promise.resolve(true);
+    if (sdkPromise) return sdkPromise;
+    sdkPromise = new Promise(function (resolve) {
+      var s = document.createElement("script");
+      s.src = SDK_URL; s.async = true;
+      s.onload = function () { resolve(initKakao()); };
+      s.onerror = function () { resolve(false); };
+      document.head.appendChild(s);
+    });
+    return sdkPromise;
+  }
+  function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text); return true; }
+    } catch (e) {}
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+  function copyFallback(payload) {
+    if (copyText(payload.text)) { toast("공유 문구를 복사했어요. 카카오톡에 붙여넣어 보내세요."); return true; }
+    toast("공유 링크: " + payload.url);
+    return false;
+  }
+  function send(payload) {
+    return ensureKakao().then(function (ready) {
+      if (ready) {
+        try {
+          window.Kakao.Share.sendDefault({
+            objectType: "feed",
+            content: {
+              title: payload.title,
+              description: payload.description,
+              imageUrl: payload.imageUrl,
+              link: payload.link
+            },
+            buttons: [{ title: payload.buttonText, link: payload.link }]
+          });
+          toast("카카오톡으로 보냅니다.");
+          return true;
+        } catch (e) {}
+      }
+      if (navigator.share) {
+        return navigator.share({ title: payload.title, text: payload.text, url: payload.url })
+          .then(function () { return true; })
+          .catch(function (e) {
+            if (e && e.name === "AbortError") return true;
+            return copyFallback(payload);
+          });
+      }
+      return copyFallback(payload);
+    });
+  }
+
+  function clip(s, n) {
+    var v = String(s == null ? "" : s).trim();
+    return v.length > n ? v.slice(0, n - 1) + "…" : v;
+  }
+
+  function shareVideo(v) {
+    var url = appUrl() + "?v=" + encodeURIComponent(v.id);
+    var title = "💃 " + clip(v.title || "웃긴 춤", 48);
+    var desc = (v.channel ? v.channel + " · " : "") + IOS_HINT;
+    return send({
+      title: title,
+      description: desc,
+      imageUrl: thumb(v.id, true),
+      link: { mobileWebUrl: url, webUrl: url },
+      url: url,
+      buttonText: "춤쇼츠에서 보기",
+      text: [title, desc, url].join("\n")
+    });
+  }
+
+  function shareApp() {
+    var url = appUrl();
+    var title = "💃 춤쇼츠 — 웃긴 춤만 모아 봐요";
+    var desc = "위아래로 넘기면 웃긴 춤이 한 편씩. " + IOS_HINT;
+    return send({
+      title: title,
+      description: desc,
+      imageUrl: appUrl() + "icon-512.png",
+      link: { mobileWebUrl: url, webUrl: url },
+      url: url,
+      buttonText: "춤쇼츠 열기",
+      text: [title, desc, url].join("\n")
+    });
+  }
+  $("#shareAppBtn").addEventListener("click", shareApp);
+
+  /* ── 인앱 브라우저 안내 ────────────────── */
+  function isIOS() {
+    var ua = navigator.userAgent || "";
+    return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+  }
+  function isKakaoInApp() { return /KAKAOTALK/i.test(navigator.userAgent || ""); }
+  function isStandalone() {
+    try {
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+      if (navigator.standalone === true) return true;
+    } catch (e) {}
+    return false;
+  }
+  function inAppName() {
+    var ua = navigator.userAgent || "";
+    if (/KAKAOTALK/i.test(ua)) return "카카오톡";
+    if (/NAVER\(inapp/i.test(ua)) return "네이버 앱";
+    if (/Instagram/i.test(ua)) return "인스타그램";
+    if (/FBAN|FBAV|FB_IAB/i.test(ua)) return "페이스북";
+    if (/Line\//i.test(ua)) return "라인";
+    return "";
+  }
+  function renderInAppBar() {
+    var bar = $("#inappBar");
+    if (!bar) return;
+    var name = inAppName();
+    var dismissed = false;
+    try { dismissed = sessionStorage.getItem(INAPP_BAR_KEY) === "1"; } catch (e) {}
+    if (!name || dismissed || isStandalone()) { bar.classList.remove("show"); return; }
+    $("#inappName").textContent = name;
+    $("#inappGuide").textContent = isKakaoInApp()
+      ? (isIOS() ? "아이폰은 사파리로 열기 → 공유 → 홈 화면에 추가" : "크롬으로 열면 설치가 제대로 돼요")
+      : "오른쪽 위(또는 아래) ⋮ → 다른 브라우저로 열기";
+    $("#inappOpen").textContent = isKakaoInApp() ? (isIOS() ? "사파리로 열기" : "크롬으로 열기") : "여는 방법";
+    bar.classList.add("show");
+  }
+  $("#inappOpen").addEventListener("click", function () {
+    if (isKakaoInApp()) {
+      try { location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href); }
+      catch (e) { toast("오른쪽 위 ⋮ → 다른 브라우저로 열기를 눌러 주세요."); }
+      return;
+    }
+    toast("오른쪽 위(또는 아래) ⋮ → 다른 브라우저로 열기(Safari/Chrome)를 눌러 주세요");
+  });
+  $("#inappClose").addEventListener("click", function () {
+    $("#inappBar").classList.remove("show");
+    try { sessionStorage.setItem(INAPP_BAR_KEY, "1"); } catch (e) {}
+  });
+
+  /* ── 시작 ──────────────────────────────── */
+  renderInAppBar();
+  loadData().then(function () {
+    var hint = $("#hint");
+    hint.classList.add("show");
+    setTimeout(function () { hint.classList.remove("show"); }, 3200);
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
