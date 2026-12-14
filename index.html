@@ -579,9 +579,14 @@
               },
               onStateChange: function (e) {
                 if (e.data === 1 || e.data === 3) entry.started = true;
-                if (e.data === 0) {
-                  var k = idxOfId(entry.id);          // 반복 재생이 안 걸린 경우 대비
-                  if (k >= 0) showPoster(k, "idle");
+                if (e.data === 0) {                  // 끝나면 쇼츠처럼 한 번 더
+                  var k = idxOfId(entry.id);
+                  if (k < 0) return;
+                  if (k === idx && stateAt(k) === "playing") {
+                    try { entry.player.seekTo(0); entry.player.playVideo(); } catch (e2) {}
+                    return;
+                  }
+                  showPoster(k, "idle");
                 }
               },
               onError: function () { entry.failed = true; resolve(null); }
