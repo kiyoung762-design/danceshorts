@@ -68,18 +68,21 @@
             calc(20px + env(safe-area-inset-bottom));
   }
 
-  /* 영상 프레임 — 영상 비율 그대로, 화면 폭에 맞춰 최대한 크게 */
+  /* 영상 프레임 — 틱톡처럼 화면 가득 (가로 영상은 위아래를 살짝 잘라 덮는다) */
   .framebox{
-    position:relative; z-index:1; margin:0 auto; flex:none;
-    width:min(100%, calc(58vh * var(--ar, 1.7778)));
-    aspect-ratio:var(--ar, 1.7778);
-    border-radius:14px; overflow:hidden; background:#08080a;
-    box-shadow:0 18px 50px rgba(0,0,0,.55);
+    position:absolute; inset:0; z-index:1; margin:0;
+    width:100%; height:100%;
+    border-radius:0; overflow:hidden; background:#08080a;
   }
   .framebox .poster{
     position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
   }
-  .framebox iframe{position:absolute; inset:0; width:100%; height:100%; border:0; z-index:2}
+  .framebox iframe{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:max(100vw, calc(100dvh * var(--ar, 1.7778)));
+    height:max(100dvh, calc(100vw / var(--ar, 1.7778)));
+    border:0; z-index:2
+  }
   .touch{position:absolute; inset:0; z-index:3}          /* 재생 중 제스처 층 (넘기기·일시정지) */
 
   .play{
