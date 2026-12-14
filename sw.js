@@ -1,9 +1,9 @@
-/* 춤쇼츠 서비스 워커
+/* 스릴러 서비스 워커
  * - 앱 껍데기(index.html·manifest·아이콘)는 캐시해 두고 바로 띄운다.
  * - data/videos.json 은 네트워크 우선: 새 목록을 먼저 받고, 네트워크가 없을 때만 마지막 목록을 쓴다.
  * - 유튜브 영상(iframe)·썸네일은 캐시하지 않는다. 원본은 항상 유튜브에서 직접 재생된다.
  */
-const CACHE_NAME = 'danceshorts-v21';
+const CACHE_NAME = 'danceshorts-v22';
 const SHELL = [
   './',
   './index.html',

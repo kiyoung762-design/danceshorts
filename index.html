@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
-<meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
+<title>스릴러 — 실화 범죄·미스터리 한 편씩</title>
+<meta name="description" content="실화 범죄·미스터리 스토리 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-u">
+<meta name="app-build" content="2026-12-14-v">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="춤쇼츠">
-<meta property="og:title" content="춤쇼츠 — 웃긴 춤만 모아 봐요">
-<meta property="og:description" content="웃긴 춤 영상을 한 화면에 하나씩. 옆으로 넘겨 보세요.">
+<meta name="apple-mobile-web-app-title" content="스릴러">
+<meta property="og:title" content="스릴러 — 실화 범죄·미스터리 한 편씩">
+<meta property="og:description" content="실화 범죄·미스터리 영상을 한 화면에 하나씩. 옆으로 넘겨 보세요.">
 <meta property="og:image" content="icon-512.png">
 <meta property="og:type" content="website">
 <style>
@@ -25,7 +25,7 @@
     --line:rgba(255,255,255,.14);
     --glass:rgba(255,255,255,.10);
     --accent:#ff3b6b;
-    --top-h:52px; --chips-h:42px;
+    --top-h:52px; --chips-h:0px;      /* 태그 필터 바를 없애 상단 여백을 0으로 */
     --app-w:480px;
     --rail-b:calc(22px + env(safe-area-inset-bottom));
   }
@@ -177,22 +177,8 @@
     background:#2a2a2e no-repeat center/60% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bbb' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='9' r='3.4'/%3E%3Cpath d='M5.5 19.5a6.8 6.8 0 0 1 13 0'/%3E%3C/svg%3E");
   }
 
-  .chips{
-    position:fixed; z-index:29; left:50%; transform:translateX(-50%);
-    width:var(--app-w); max-width:100%;
-    top:calc(var(--top-h) + env(safe-area-inset-top)); height:var(--chips-h);
-    display:flex; align-items:center; gap:6px; padding:0 14px;
-    overflow-x:auto; scrollbar-width:none;
-  }
-  .chips::-webkit-scrollbar{display:none}
-  .chip{
-    flex:none; height:28px; padding:0 12px; border-radius:999px;
-    font-size:12px; font-weight:500; color:rgba(255,255,255,.72);
-    border:1px solid var(--line); background:rgba(0,0,0,.20);
-    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
-    white-space:nowrap; transition:background .15s,color .15s,border-color .15s;
-  }
-  .chip.on{background:#fff; border-color:#fff; color:#000; font-weight:600}
+  /* 상단 좋아요만 보기 토글 — 태그 필터 바를 없앤 자리를 대신한다 */
+  .ic.on{color:#ff3b6b; border-color:rgba(255,59,107,.42); background:rgba(255,59,107,.12)}
 
   /* ── 안내·토스트 ────────────────────────── */
   .hint{
@@ -246,12 +232,22 @@
   .slide.fs .poster{object-fit:contain}             /* 미리보기도 잘리지 않게 */
   body.fs-on, body.fs-css{background:#000}
   body.fs-on .top, body.fs-css .top,
-  body.fs-on .chips, body.fs-css .chips,
   body.fs-on .inapp-bar, body.fs-css .inapp-bar,
   body.fs-on .hint, body.fs-css .hint{opacity:0 !important; pointer-events:none}
   body.fs-on .feed, body.fs-css .feed{left:0; transform:none; width:100%; max-width:100%; background:#000}
   body.fs-on .slide, body.fs-css .slide{padding:0 !important; gap:0}
   body.fs-on .slide .bottom, body.fs-css .slide .bottom{opacity:0 !important; pointer-events:none}
+  /* 전체화면에서 나가는 버튼 — 위쪽 오른쪽 모서리에 반투명하게 */
+  .fs-exit{
+    display:none; position:absolute; z-index:7;
+    right:calc(12px + env(safe-area-inset-right)); top:calc(12px + env(safe-area-inset-top));
+    width:38px; height:38px; border-radius:50%; place-items:center;
+    background:rgba(0,0,0,.42); border:1px solid rgba(255,255,255,.22); color:#fff;
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  }
+  .fs-exit:active{transform:scale(.93)}
+  .slide.fs .fs-exit{display:grid}
+
   .fs-tip{
     position:absolute; z-index:6; left:50%; top:calc(18px + env(safe-area-inset-top));
     transform:translateX(-50%); padding:6px 12px; border-radius:999px;
@@ -276,8 +272,11 @@
 </div>
 
 <header class="top">
-  <div class="brand">춤쇼츠 <span id="counter"></span></div>
+  <div class="brand">스릴러 <span id="counter"></span></div>
   <div class="top-actions">
+    <button class="ic" id="likedBtn" type="button" aria-label="좋아요한 영상만 보기" aria-pressed="false" title="좋아요한 영상만 보기">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.2C12 20.2 4 15.4 4 10.3A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.9c0 5.1-8 9.9-8 9.9Z"/></svg>
+    </button>
     <button class="gbtn" id="gbtn" type="button" aria-label="구글 계정으로 로그인">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
       <span>로그인</span>
@@ -299,13 +298,11 @@
   </div>
 </header>
 
-<nav class="chips" id="chips" aria-label="태그 필터"></nav>
-
 <main class="feed" id="feed" aria-live="polite">
-  <div class="empty"><b>춤쇼츠</b><p>춤 영상을 불러오는 중…</p></div>
+  <div class="empty"><b>스릴러</b><p>실화 범죄 이야기를 불러오는 중…</p></div>
 </main>
 
-<div class="hint" id="hint">옆으로 넘기기 · 두 번 탭하면 가로 전체화면</div>
+<div class="hint" id="hint">옆으로 넘기기 · 두 번 탭(또는 ⛶)하면 가로 전체화면</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -321,10 +318,9 @@
 
   var $ = function (s) { return document.querySelector(s); };
   var feed = $("#feed");
-  var chipsEl = $("#chips");
   var counterEl = $("#counter");
 
-  var ALL = [], VIEW = [], activeTag = "전체", idx = 0;
+  var ALL = [], VIEW = [], likedOnly = false, idx = 0;
   var likes = loadLikes();
 
   /* ── 도구 ─────────────────────────────── */
@@ -454,7 +450,7 @@
       }
       if (changed) {
         refreshHearts();
-        if (activeTag === "♥ 좋아요") buildView(true);
+        if (likedOnly) buildView(true);
       }
     }).catch(function () {});
   }
@@ -510,7 +506,9 @@
     heart: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.2C12 20.2 4 15.4 4 10.3A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.9c0 5.1-8 9.9-8 9.9Z"/></svg>',
     heartOn: '<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.2C12 20.2 4 15.4 4 10.3A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.9c0 5.1-8 9.9-8 9.9Z"/></svg>',
     share: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5V4.5M8.5 8 12 4.5 15.5 8"/><path d="M5 13v6.5h14V13"/></svg>',
-    open: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.5h5.5V10"/><path d="M19.5 4.5 11 13"/><path d="M10 5H5v14h14v-5"/></svg>'
+    open: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.5h5.5V10"/><path d="M19.5 4.5 11 13"/><path d="M10 5H5v14h14v-5"/></svg>',
+    expand: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4H4v5.5"/><path d="M14.5 4H20v5.5"/><path d="M9.5 20H4v-5.5"/><path d="M14.5 20H20v-5.5"/></svg>',
+    collapse: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h5.5V4"/><path d="M20 9.5h-5.5V4"/><path d="M4 14.5h5.5V20"/><path d="M20 14.5h-5.5V20"/></svg>'
   };
 
   /* ── 데이터 ───────────────────────────── */
@@ -522,7 +520,6 @@
           return v && /^[A-Za-z0-9_-]{11}$/.test(v.id || "");
         });
         if (!ALL.length) throw new Error("empty");
-        renderChips();
         buildView(true);
       })
       .catch(function (e) {
@@ -530,41 +527,24 @@
         feed.innerHTML = '<div class="empty"><b>목록을 불러오지 못했어요</b><p>잠시 뒤 다시 시도해 주세요.</p>' +
           '<button type="button" id="retryBtn">다시 시도</button></div>';
         document.getElementById("retryBtn").addEventListener("click", function () {
-          feed.innerHTML = '<div class="empty"><b>춤쇼츠</b><p>춤 영상을 불러오는 중…</p></div>';
+          feed.innerHTML = '<div class="empty"><b>스릴러</b><p>실화 범죄 이야기를 불러오는 중…</p></div>';
           loadData();
         });
       });
   }
 
-  /* ── 필터 칩 ──────────────────────────── */
-  function renderChips() {
-    var tags = [];
-    ALL.forEach(function (v) { if (v.tag && tags.indexOf(v.tag) < 0) tags.push(v.tag); });
-    var list = ["전체"].concat(tags).concat(["♥ 좋아요"]);
-    chipsEl.innerHTML = "";
-    list.forEach(function (t) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "chip" + (t === activeTag ? " on" : "");
-      b.textContent = t;
-      b.setAttribute("aria-pressed", String(t === activeTag));
-      b.addEventListener("click", function () {
-        if (activeTag === t) return;
-        activeTag = t;
-        Array.prototype.forEach.call(chipsEl.children, function (c) {
-          c.classList.toggle("on", c.textContent === activeTag);
-          c.setAttribute("aria-pressed", String(c.textContent === activeTag));
-        });
-        buildView(true);
-      });
-      chipsEl.appendChild(b);
-    });
+  /* ── 좋아요한 영상만 보기 (상단 ♥ 버튼) ────
+     태그 필터 바를 없애면서, 좋아요만 보기 기능은 버튼 하나로 남겼다. */
+  function renderLikedBtn() {
+    var b = $("#likedBtn");
+    if (!b) return;
+    b.classList.toggle("on", likedOnly);
+    b.setAttribute("aria-pressed", String(likedOnly));
   }
 
   function currentList() {
-    if (activeTag === "전체") return ALL.slice();
-    if (activeTag === "♥ 좋아요") return ALL.filter(function (v) { return isLiked(v.id); });
-    return ALL.filter(function (v) { return v.tag === activeTag; });
+    if (likedOnly) return ALL.filter(function (v) { return isLiked(v.id); });
+    return ALL.slice();
   }
 
   /* ── 피드 ─────────────────────────────── */
@@ -573,13 +553,12 @@
     VIEW = currentList();
     feed.innerHTML = "";
     if (!VIEW.length) {
-      var liked = activeTag === "♥ 좋아요";
-      feed.innerHTML = '<div class="empty"><b>' + (liked ? "아직 좋아요한 춤이 없어요" : "이 태그에는 춤이 없어요") + '</b>' +
-        '<p>' + (liked ? "마음에 드는 춤에 ♥ 를 눌러 보세요." : "") + '</p>' +
-        (liked ? '<button type="button" id="goAll">전체 보기</button>' : '') + '</div>';
+      feed.innerHTML = '<div class="empty"><b>아직 좋아요한 영상이 없어요</b>' +
+        '<p>마음에 드는 영상에 ♥ 를 눌러 보세요.</p>' +
+        '<button type="button" id="goAll">전체 보기</button></div>';
       var g = document.getElementById("goAll");
       if (g) g.addEventListener("click", function () {
-        activeTag = "전체"; renderChips(); buildView(true);
+        likedOnly = false; renderLikedBtn(); buildView(true);
       });
       counterEl.textContent = "";
       return;
@@ -695,10 +674,10 @@
     info.className = "info";
     var tag = document.createElement("span");
     tag.className = "tag";
-    tag.textContent = v.tag || "춤";
+    tag.textContent = v.tag || "실화 사건";
     var h = document.createElement("h2");
     h.className = "title";
-    h.textContent = v.title || "웃긴 춤";
+    h.textContent = v.title || "실화 사건";
     var sub = document.createElement("p");
     sub.className = "sub";
     sub.textContent = v.channel || "YouTube";
@@ -708,6 +687,17 @@
 
     var rail = document.createElement("div");
     rail.className = "rail";
+
+    var fsBtn = document.createElement("button");      // 우하단 ⛶ — 누르면 가로 전체화면
+    fsBtn.type = "button";
+    fsBtn.className = "rb fs-btn";
+    fsBtn.setAttribute("aria-label", "가로 전체화면");
+    fsBtn.title = "가로 전체화면";
+    fsBtn.innerHTML = ICON.expand;
+    fsBtn.addEventListener("click", function (e) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      toggleFullscreen(i);
+    });
 
     var likeBtn = document.createElement("button");
     likeBtn.type = "button";
@@ -731,6 +721,7 @@
     ytBtn.setAttribute("aria-label", "유튜브에서 열기");
     ytBtn.innerHTML = ICON.open;
 
+    rail.appendChild(fsBtn);
     rail.appendChild(likeBtn);
     rail.appendChild(shareBtn);
     rail.appendChild(ytBtn);
@@ -739,6 +730,17 @@
     bottom.appendChild(rail);
     el.appendChild(box);
     el.appendChild(bottom);
+
+    var exitBtn = document.createElement("button");   // 전체화면에서 나가기(위쪽 오른쪽 모서리)
+    exitBtn.type = "button";
+    exitBtn.className = "fs-exit";
+    exitBtn.setAttribute("aria-label", "전체화면 나가기");
+    exitBtn.innerHTML = ICON.collapse;
+    exitBtn.addEventListener("click", function (e) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      exitFullscreen();
+    });
+    el.appendChild(exitBtn);
 
     var tip = document.createElement("div");        // 전체화면 안내(전체화면에서는 바깥 토스트가 안 보인다)
     tip.className = "fs-tip";
@@ -846,7 +848,7 @@
     f.style.zIndex = "1";
     f.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
     f.setAttribute("allowfullscreen", "");
-    f.setAttribute("title", entry.title || "춤 영상");
+    f.setAttribute("title", entry.title || "영상");
   }
 
   function ensurePlayer(i) {
@@ -1493,25 +1495,33 @@
 
   function shareVideo(v) {
     var url = appUrl() + "?v=" + encodeURIComponent(v.id);
-    var title = clip(v.title || "웃긴 춤", 50);
+    var title = clip(v.title || "실화 사건", 50);
     var desc = (v.channel ? v.channel + " · " : "") + IOS_HINT;
     return send({
       title: title, description: desc, imageUrl: thumbShare(v.id),
       link: { mobileWebUrl: url, webUrl: url }, url: url,
-      buttonText: "춤쇼츠에서 보기", text: [title, desc, url].join("\n")
+      buttonText: "스릴러에서 보기", text: [title, desc, url].join("\n")
     });
   }
   function shareApp() {
     var url = appUrl();
-    var title = "춤쇼츠 — 웃긴 춤만 모아 봐요";
-    var desc = "옆으로 넘기면 웃긴 춤이 한 편씩. " + IOS_HINT;
+    var title = "스릴러 — 실화 범죄·미스터리 한 편씩";
+    var desc = "옆으로 넘기면 실화 범죄 이야기가 한 편씩. " + IOS_HINT;
     return send({
       title: title, description: desc, imageUrl: appUrl() + "icon-512.png",
       link: { mobileWebUrl: url, webUrl: url }, url: url,
-      buttonText: "춤쇼츠 열기", text: [title, desc, url].join("\n")
+      buttonText: "스릴러 열기", text: [title, desc, url].join("\n")
     });
   }
   $("#shareAppBtn").addEventListener("click", shareApp);
+
+  $("#likedBtn").addEventListener("click", function () {
+    likedOnly = !likedOnly;
+    renderLikedBtn();
+    buildView(true);
+    if (likedOnly) toast("좋아요한 영상만 보는 중이에요");
+  });
+  renderLikedBtn();
 
   /* ── 인앱 브라우저 ────────────────────── */
   function isIOS() {
