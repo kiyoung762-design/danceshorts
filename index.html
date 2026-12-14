@@ -579,7 +579,6 @@
               },
               onStateChange: function (e) {
                 if (e.data === 1 || e.data === 3) entry.started = true;
-                if (e.data === 1) hidePosterOf(entry.id);   // 첫 프레임이 나오면 포스터를 걷는다
                 if (e.data === 0) {
                   var k = idxOfId(entry.id);          // 반복 재생이 안 걸린 경우 대비
                   if (k >= 0) showPoster(k, "idle");
@@ -609,7 +608,7 @@
 
   function hidePosterOf(id) {
     var k = idxOfId(id);
-    if (k < 0 || stateAt(k) !== "playing") return;
+    if (k < 0) return;
     var poster = slideAt(k).querySelector(".poster");
     if (poster) poster.style.visibility = "hidden";
   }
@@ -638,6 +637,7 @@
         return;
       }
       try { entry.player.playVideo(); } catch (e) {}
+      hidePosterOf(entry.id);          // 재생을 걸었으니 포스터를 걷는다
       watchStart(i, entry, auto);
     });
   }
