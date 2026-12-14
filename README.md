@@ -3,6 +3,7 @@
 숏폼에서 도는 **웃긴 춤**을 한 화면에 하나씩, 위아래로 넘겨 보는 앱입니다.
 
 - 앱 주소: **https://kiyoung762-design.github.io/danceshorts/**
+- 사이트는 **`gh-pages` 브랜치**에서 배포됩니다. GitHub 웹 편집기로 고칠 때도 `gh-pages` 브랜치를 고쳐 주세요(또는 `main`을 고친 뒤 `git push origin main:gh-pages`).
 - 영상은 **유튜브 공식 임베드(iframe)** 로만 재생합니다. 영상을 내려받거나 다시 올리지 않아 저작권 문제가 없습니다.
 - 로그인·서버 없이 동작하는 PWA입니다. 홈 화면에 추가하면 앱처럼 열립니다.
 
