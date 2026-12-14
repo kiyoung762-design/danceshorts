@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-n">
+<meta name="app-build" content="2026-12-14-o">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -66,6 +66,7 @@
   .slide{
     position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always;
     flex:0 0 100%; width:100%; max-width:100%;
+    -webkit-user-select:none; user-select:none;
     display:flex; flex-direction:column; justify-content:flex-end; gap:16px;   /* 캡션은 화면 아래에 */
     padding:calc(var(--top-h) + var(--chips-h) + env(safe-area-inset-top) + 12px) 16px
             calc(20px + env(safe-area-inset-bottom));
@@ -93,7 +94,7 @@
     opacity:0; transition:opacity .18s ease;   /* 실제로 재생을 시작할 때만 보인다 */
   }
   .framebox.on iframe{opacity:1}
-  .touch{position:absolute; inset:0; z-index:3}          /* 재생 중 제스처 층 (넘기기·일시정지) */
+  .touch{position:absolute; inset:0; z-index:3; touch-action:manipulation}   /* 재생 중 제스처 층 (넘기기·일시정지·더블탭) */
 
   .play{
     position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%);
@@ -207,6 +208,30 @@
   }
   .empty b{color:#fff; font-weight:600; font-size:15px}
   .empty button{height:38px; padding:0 16px; border-radius:10px; font-weight:600; font-size:13px; background:#fff; color:#000}
+
+  /* ── 가로 전체화면 (영상 더블탭) ───────────
+     슬라이드가 아니라 페이지 전체를 전체화면으로 올라서, 전체화면 중에도
+     옆으로 넘기기가 그대로 되고 넘겨도 화면 모드가 유지된다. */
+  .slide.fs{padding:0 !important; gap:0; background:#000}
+  .slide.fs::after{opacity:0}                       /* 비네트 없이 영상만 */
+  .slide.fs .framebox{background:#000}
+  .slide.fs .poster{object-fit:contain}             /* 미리보기도 잘리지 않게 */
+  body.fs-on, body.fs-css{background:#000}
+  body.fs-on .top, body.fs-css .top,
+  body.fs-on .chips, body.fs-css .chips,
+  body.fs-on .inapp-bar, body.fs-css .inapp-bar,
+  body.fs-on .hint, body.fs-css .hint{opacity:0 !important; pointer-events:none}
+  body.fs-on .feed, body.fs-css .feed{left:0; transform:none; width:100%; max-width:100%; background:#000}
+  body.fs-on .slide, body.fs-css .slide{padding:0 !important; gap:0}
+  body.fs-on .slide .bottom, body.fs-css .slide .bottom{opacity:0 !important; pointer-events:none}
+  .fs-tip{
+    position:absolute; z-index:6; left:50%; top:calc(18px + env(safe-area-inset-top));
+    transform:translateX(-50%); padding:6px 12px; border-radius:999px;
+    font-size:11.5px; font-weight:500; color:rgba(255,255,255,.9);
+    background:rgba(0,0,0,.58); border:1px solid var(--line); white-space:nowrap;
+    opacity:0; transition:opacity .3s; pointer-events:none;
+  }
+  .fs-tip.show{opacity:1}
 </style>
 </head>
 <body>
@@ -247,7 +272,7 @@
   <div class="empty"><b>춤쇼츠</b><p>춤 영상을 불러오는 중…</p></div>
 </main>
 
-<div class="hint" id="hint">옆으로 넘겨 보세요</div>
+<div class="hint" id="hint">옆으로 넘기기 · 두 번 탭하면 가로 전체화면</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -371,10 +396,28 @@
     idx = 0;
     updateCounter();
     if (reset) {
-      feed.scrollLeft = 0;
       observeSlides();
-      if (!openDeepLink()) setTimeout(onSettle, 60);   // 제스처가 이미 있으면 첫 영상도 바로 재생
+      if (openDeepLink()) return;                      // ?v= 로 들어왔으면 그 영상부터
+      var start = pickStartAt();                       // 열 때마다(필터를 바꿀 때마다) 다른 영상부터
+      idx = start;
+      feed.scrollLeft = start * (feed.clientWidth || window.innerWidth || 360);
+      prefetchPosters(start);
+      updateCounter();
+      setTimeout(onSettle, 60);                        // 제스처가 이미 있으면 첫 영상도 바로 재생
     }
+  }
+
+  /* 시작 위치 — 직전에 본 영상은 피해서 고른다 */  var lastStartId = "";
+  function pickStartAt() {
+    var n = VIEW.length;
+    if (n < 2) { lastStartId = VIEW[0] ? VIEW[0].id : ""; return 0; }
+    var pool = [];
+    for (var k = 0; k < n; k++) {
+      if (!VIEW[k] || VIEW[k].id !== lastStartId) pool.push(k);
+    }
+    var pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 0;
+    lastStartId = VIEW[pick] ? VIEW[pick].id : "";
+    return pick;
   }
 
   function makeSlide(v, i) {
@@ -389,13 +432,13 @@
     var box = document.createElement("div");
     box.className = "framebox";
     box.style.setProperty("--ar", String(ar));
-
     var img = document.createElement("img");
     img.className = "poster";
     img.alt = "";
     img.loading = i < 3 ? "eager" : "lazy";
     img.decoding = "async";
     img.src = thumb(v.id);
+    img.setAttribute("data-src", thumb(v.id));
     img.addEventListener("error", function () {
       if (img.dataset.fb) { img.style.opacity = "0"; return; }
       img.dataset.fb = "1";
@@ -412,7 +455,14 @@
     box.appendChild(img);
     box.appendChild(playBtn);
     box.addEventListener("click", function () {
-      if (el.dataset.state !== "playing") onPlayTap(i);
+      if (box.querySelector(".touch")) return;      // 재생 중에는 .touch 층이 입력을 맡는다
+      scheduleTap(i);
+    });
+    box.addEventListener("dblclick", function (e) {  // 데스크톱 느린 더블클릭 보충
+      e.preventDefault();
+      if (Date.now() - fsToggledAt < 700) return;    // 두 번 탭에서 이미 처리됐다
+      if (box.querySelector(".touch")) return;
+      toggleFullscreen(i);
     });
 
     var bottom = document.createElement("div");
@@ -466,6 +516,10 @@
     bottom.appendChild(rail);
     el.appendChild(box);
     el.appendChild(bottom);
+
+    var tip = document.createElement("div");        // 전체화면 안내(전체화면에서는 바깥 토스트가 안 보인다)
+    tip.className = "fs-tip";
+    el.appendChild(tip);
     return el;
   }
 
@@ -544,7 +598,10 @@
     var H = box.clientHeight || window.innerHeight || 640;
     var ar = entry.ar || STAGE_AR;
     var w;
-    if (ar >= 1) w = Math.round(W * Math.max(1, STAGE_AR / ar));   // 가로: 폭 100%
+    if (FS && FS.id === entry.id) {
+      // 가로 전체화면: 16:9 무대를 화면 안에 꼭 맞춘다(영상 잘림 없이 화면 가득)
+      w = Math.round(Math.min(W, H * STAGE_AR));
+    } else if (ar >= 1) w = Math.round(W * Math.max(1, STAGE_AR / ar));   // 가로: 폭 100%
     else w = Math.round(Math.max(STAGE_AR * H, (STAGE_AR * W) / ar)); // 세로: 높이 100%
     var h = Math.round(w / STAGE_AR);
     f.style.position = "absolute";
@@ -722,17 +779,188 @@
       var dy = e.changedTouches[0].clientY - sy;
       var slid = Math.abs(feed.scrollLeft - sl);           // 손으로 이미 옆으로 넘겼는지
       if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) && slid < feed.clientWidth * 0.3) {
-        goTo(i + (dx < 0 ? 1 : -1));
+        goTo(i + (dx < 0 ? 1 : -1));                       // 전체화면 중에도 그대로 넘긴다
         return;
       }
-      if (!moved) togglePause(i);
+      if (!moved) scheduleTap(i);
     });
     node.addEventListener("click", function () {
       if (Date.now() - touchedAt < 600) return;   // 터치로 이미 처리했다
       markGesture();
-      togglePause(i);
+      scheduleTap(i);
     });
   }
+
+  /* ── 영상 더블탭 → 가로 전체화면 ───────────
+     · 안드로이드 크롬: 그 슬라이드를 전체화면으로 올리고 화면을 가로로 고정한다.
+     · 전체화면 API/화면 고정이 없는 브라우저(아이폰 사파리 등): 화면 UI만 걷어내고
+       "폰을 가로로 돌려 주세요" 안내로 대체한다.
+     · 한 번 탭(재생/일시정지)은 더블탭을 기다리느라 300ms 늦게 처리한다.
+     ─────────────────────────────────────── */
+  var DOUBLE_MS = 300;
+  var tapTimer = null, tapAt = 0, tapSlide = -1;
+  var FS = null;             // {id, css} — 지금 가로 전체화면 중인 영상
+  var fsToggledAt = 0;
+
+  function fsElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function refreshFrames() {
+    players.forEach(function (entry) { sizeFrame(entry); });
+  }
+  function refreshSoon() {
+    setTimeout(refreshFrames, 60);
+    setTimeout(refreshFrames, 400);
+  }
+  function isTouch() {
+    return ("ontouchstart" in window) || (navigator.maxTouchPoints || 0) > 0;
+  }
+
+  /* 한 번 탭과 두 번 탭을 가르는 문지기 */
+  function scheduleTap(i) {
+    var now = Date.now();
+    if (tapTimer && tapSlide === i && now - tapAt < DOUBLE_MS) {   // 두 번째 탭
+      clearTimeout(tapTimer);
+      tapTimer = null; tapAt = 0; tapSlide = -1;
+      toggleFullscreen(i);
+      return;
+    }
+    clearTimeout(tapTimer);
+    tapAt = now; tapSlide = i;
+    tapTimer = setTimeout(function () {                            // 한 번 탭
+      tapTimer = null; tapAt = 0; tapSlide = -1;
+      markGesture();
+      togglePause(i);
+    }, DOUBLE_MS);
+  }
+
+  function toggleFullscreen(i) {
+    clearTimeout(tapTimer);
+    tapTimer = null; tapAt = 0; tapSlide = -1;
+    fsToggledAt = Date.now();
+    if (FS) { exitFullscreen(); return; }
+    enterFullscreen(i);
+  }
+
+  function enterFullscreen(i) {
+    var slide = slideAt(i), v = VIEW[i];
+    if (!slide || !v) return;
+    markGesture();
+    FS = { id: v.id, css: false };
+    document.body.classList.add("fs-on");
+    setFsSlide(i);
+    fsTip(slide, "두 번 탭하면 원래 화면으로");
+    refreshSoon();
+
+    // 페이지 전체를 전체화면으로 올린다 — 넘겨도 전체화면이 유지된다
+    var root = document.documentElement;
+    var req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!req) { cssFallback(slide); return; }
+    var p = null;
+    try { p = req.call(root, { navigationUI: "hide" }); } catch (e) { p = null; }
+    if (p && typeof p.then === "function") p.catch(function () {});
+    setTimeout(function () {
+      if (!FS) return;
+      if (fsElement()) {
+        lockLandscape();
+        alignTo(idx);
+        refreshSoon();
+      } else cssFallback(slide);
+    }, 300);
+  }
+
+  /* 지금 보고 있는 영상만 '전체화면 영상'으로 표시(넘길 때마다 새 슬라이드로 옮긴다) */
+  function setFsSlide(i) {
+    var v = VIEW[i];
+    if (!v || !FS) return;
+    var s = slideAt(i);
+    if (FS.id !== v.id) {
+      Array.prototype.forEach.call(feed.querySelectorAll(".slide.fs"), function (n) { n.classList.remove("fs"); });
+      if (s) s.classList.add("fs");
+      FS.id = v.id;
+      refreshSoon();
+      return;
+    }
+    if (s && !s.classList.contains("fs")) s.classList.add("fs");
+  }
+
+  function alignTo(i) {
+    var w = feed.clientWidth || 1;
+    feed.scrollLeft = Math.max(0, Math.round(i * w));
+  }
+
+  /* 전체화면 API를 못 쓰는 브라우저: CSS로 화면 UI만 걷어낸다 */
+  function cssFallback(slide) {
+    if (!FS || FS.css) return;
+    FS.css = true;
+    document.body.classList.add("fs-css");
+    lockLandscape();
+    if (isTouch()) toast("폰을 가로로 돌리면 영상이 꽉 차요");
+    refreshSoon();
+  }
+
+  /* 화면을 가로로 고정 — 지원 여부는 기능 감지로 */
+  function lockLandscape() {
+    var o = screen.orientation;
+    if (!o || typeof o.lock !== "function") { rotateTip(); return; }
+    var p = null;
+    try { p = o.lock("landscape"); } catch (e) { p = null; }
+    if (p && typeof p.then === "function") { p.catch(function () { rotateTip(); }); return; }
+    if (!p) rotateTip();
+  }
+  function rotateTip() {
+    var slide = FS && slideAt(idxOfId(FS.id));
+    if (slide && isTouch()) fsTip(slide, "폰을 가로로 돌리면 영상이 꽉 차요");
+  }
+  function unlockLandscape() {
+    try {
+      if (screen.orientation && typeof screen.orientation.unlock === "function") screen.orientation.unlock();
+    } catch (e) {}
+  }
+
+  function exitFullscreen() {
+    if (fsElement()) {
+      try {
+        if (document.exitFullscreen) { document.exitFullscreen(); return; }
+        if (document.webkitExitFullscreen) { document.webkitExitFullscreen(); return; }
+      } catch (e) {}
+    }
+    finishFs();
+  }
+
+  function finishFs() {
+    if (!FS) return;
+    FS = null;
+    unlockLandscape();
+    document.body.classList.remove("fs-on", "fs-css");
+    Array.prototype.forEach.call(feed.querySelectorAll(".slide.fs"), function (s) {
+      s.classList.remove("fs");
+    });
+    setTimeout(function () { alignTo(idx); refreshFrames(); }, 40);
+    refreshSoon();
+    // 전체화면에서 나오면 그 자리에서 자동재생 상태를 원래대로 되돌린다
+    setTimeout(function () {
+      if (!FS && gestureSeen && canAuto) onSettle();
+    }, 300);
+  }
+
+  function fsTip(slide, msg) {
+    if (!slide) return;
+    var t = slide.querySelector(".fs-tip");
+    if (!t) { t = document.createElement("div"); t.className = "fs-tip"; slide.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._t);
+    t._t = setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+
+  ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) {
+    document.addEventListener(ev, function () {
+      if (!FS) return;
+      if (fsElement()) { refreshSoon(); return; }
+      if (!FS.css) finishFs();        // 뒤로가기·ESC로 나왔다
+    });
+  });
 
   /* ── 스크롤 추적 + 정착 후 자동 재생 ────── */
   var io = null;
@@ -745,6 +973,7 @@
         var i = Number(en.target.dataset.i);
         if (i === idx) return;
         idx = i;                 // 재생은 스냅이 멈춘 뒤(onSettle)에 시작한다
+        if (FS) setFsSlide(i);   // 전체화면 중에도 넘긴 영상으로 모드를 이어 간다
         parkExcept(i);
         updateCounter();
       });
@@ -786,6 +1015,7 @@
     var w = feed.clientWidth || 1;
     var i = Math.max(0, Math.min(VIEW.length - 1, Math.round(feed.scrollLeft / w)));
     if (i !== idx) { idx = i; updateCounter(); }
+    if (FS) setFsSlide(idx);
     parkExcept(idx);
     trimPlayers();
     if (!gestureSeen || !canAuto) return;     // 아직 한 번도 안 만졌으면 재생 버튼 그대로
