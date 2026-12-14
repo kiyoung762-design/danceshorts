@@ -21,7 +21,9 @@
 | 파일 | 설명 |
 |---|---|
 | `index.html` | 앱 본체 (피드·필터·좋아요·공유) |
-| `data/videos.json` | 큐레이션 목록 `[{id, title, channel, tag}]` — 유튜브 video ID 11자리 |
+| `data/videos.json` | 큐레이션 목록 `[{id, title, channel, tag, ar}]` — 유튜브 video ID 11자리, `ar`은 썸네일에서 잰 영상 종횡비 |
+| `thumbs/<id>.webp` | 유튜브 썸네일에서 검은 레터박스를 잘라낸 미리보기 (앱이 직접 표시) |
+| `tools/thumbs.py` | 새 영상을 넣은 뒤 `python3 tools/thumbs.py` 로 썸네일 다시 만들기 |
 | `manifest.json`, `sw.js` | PWA 설치·오프라인 껍데기 (영상은 캐시하지 않음) |
 | `icon-*.png`, `favicon*` | 앱 아이콘 (춤추는 실루엣, 글자 없음) |
 | `privacy.html` | 개인정보 안내 |

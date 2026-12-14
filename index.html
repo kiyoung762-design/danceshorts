@@ -6,7 +6,7 @@
 <title>춤쇼츠 — 웃긴 춤만 모아 봐요</title>
 <meta name="description" content="웃긴 춤 영상을 한 화면에 하나씩 넘겨 보는 앱. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-d">
+<meta name="app-build" content="2026-12-14-e">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -267,7 +267,9 @@
     try { localStorage.setItem(LIKES_KEY, JSON.stringify(Array.from(likes))); } catch (e) {}
   }
   function isLiked(id) { return likes.has(id); }
-  function thumb(id, big) { return "https://i.ytimg.com/vi/" + id + "/" + (big ? "hqdefault.jpg" : "mqdefault.jpg"); }
+  function thumb(id) { return "thumbs/" + id + ".webp"; }
+  function thumbFallback(id) { return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg"; }
+  function thumbShare(id) { return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg"; }   // 카톡 카드용(원격 절대주소)
   function appUrl() { return location.href.split("#")[0].split("?")[0].replace(/[^/]*$/, ""); }
   function ytWatch(id) { return "https://www.youtube.com/watch?v=" + id; }
 
@@ -362,18 +364,19 @@
 
     var stage = document.createElement("div");
     stage.className = "stage";
-    stage.style.backgroundImage = 'url("' + thumb(v.id, true) + '")';
+    stage.style.backgroundImage = 'url("' + thumb(v.id) + '")';
 
     var img = document.createElement("img");
     img.className = "poster";
     img.alt = "";
     img.loading = i < 3 ? "eager" : "lazy";
     img.decoding = "async";
-    img.src = thumb(v.id, true);
+    img.src = thumb(v.id);
     img.addEventListener("error", function () {
       if (img.dataset.fb) { img.style.opacity = "0"; return; }
       img.dataset.fb = "1";
-      img.src = thumb(v.id, false);
+      img.src = thumbFallback(v.id);
+      stage.style.backgroundImage = 'url("' + thumbFallback(v.id) + '")';
     });
 
     var playBtn = document.createElement("button");
@@ -673,7 +676,7 @@
     var title = clip(v.title || "웃긴 춤", 50);
     var desc = (v.channel ? v.channel + " · " : "") + IOS_HINT;
     return send({
-      title: title, description: desc, imageUrl: thumb(v.id, true),
+      title: title, description: desc, imageUrl: thumbShare(v.id),
       link: { mobileWebUrl: url, webUrl: url }, url: url,
       buttonText: "춤쇼츠에서 보기", text: [title, desc, url].join("\n")
     });
