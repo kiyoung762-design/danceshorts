@@ -57,9 +57,9 @@
     filter:blur(64px) brightness(.24) saturate(.85);
   }
   .slide::after{                       /* 위아래 글자 가독용 비네트 */
-    content:""; position:absolute; inset:0; z-index:0; pointer-events:none;
-    background:linear-gradient(180deg,rgba(0,0,0,.40) 0%,rgba(0,0,0,0) 20%,
-      rgba(0,0,0,0) 52%,rgba(0,0,0,.60) 100%);
+    content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 22%,
+      rgba(0,0,0,0) 48%,rgba(0,0,0,.68) 100%);
   }
   .slide{
     position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always;
@@ -96,7 +96,7 @@
   .play:active{transform:translate(-50%,-50%) scale(.95)}
 
   /* 캡션 + 버튼 */
-  .bottom{position:relative; z-index:1; display:flex; align-items:flex-start; gap:14px; padding:0 2px}
+  .bottom{position:relative; z-index:3; display:flex; align-items:flex-start; gap:14px; padding:0 2px}
   .info{flex:1 1 auto; min-width:0}
   .tag{
     display:inline-block; font-size:10.5px; font-weight:500; letter-spacing:.2px;
