@@ -541,7 +541,7 @@
 </main>
 
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="사건 목록" aria-hidden="true">
-  <div class="sh-grab" id="shGrab" role="separator" aria-label="영상과 목록 크기 조절" title="끌어서 영상·목록 크기 조절"><span></span></div>
+  <div class="sh-grab" id="shGrab" role="separator" tabindex="0" aria-orientation="horizontal" aria-label="영상과 목록 크기 조절" title="끌어서 영상·목록 크기 조절(방향키도 됨)"><span></span></div>
   <div class="sheet-head">
     <button class="sh-back" id="sheetClose" type="button" aria-label="목록 닫고 보던 영상으로">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
@@ -2317,6 +2317,13 @@
     });
     g.addEventListener("pointerup", endDrag);
     g.addEventListener("pointercancel", endDrag);
+    g.addEventListener("keydown", function (e) {          // 키보드로도 조절(위=목록 크게)
+      if (!splitOn) return;
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      setStage(stageH + (e.key === "ArrowUp" ? -40 : 40), true);
+      splitResize();
+    });
   })();
 
   /* ── 목록 ⇄ 피드 오가기 ─────────────────
