@@ -1787,6 +1787,7 @@
       try { st = entry.player.getPlayerState(); } catch (e) {}
       if (Math.abs(t - want) < 3) return;                  // 이미 그 자리 — 더 건드리지 않는다
       try { entry.player.seekTo(want, true); } catch (e) { return; }
+      if (!tries) toast("보던 곳 " + fmtClock(want) + "부터 이어 볼게요");   // 왜 0초가 아닌지 한 줄로 알려 준다
       if (st !== 1) { try { entry.player.playVideo(); } catch (e) {} }
       if (++tries < 6) setTimeout(tick, 500);              // 늦게 붙는 재생기 — 3초까지 다시 시도
     })();
