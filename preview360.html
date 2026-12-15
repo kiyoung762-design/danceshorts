@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>360 검증용 틀</title>
+<style>
+  body{margin:0;background:#333;display:flex;gap:16px;padding:10px;font:12px sans-serif;color:#ddd}
+  .phone{width:360px;height:740px;border:0;background:#000;border-radius:14px;overflow:hidden}
+  .phone.tall{width:412px;height:915px}
+</style></head>
+<body>
+  <div><div>360×740</div><iframe class="phone" id="a" src="preview.html?v=PNqIQ7RIEtw"></iframe></div>
+  <div><div>412×915</div><iframe class="phone tall" id="b" src="preview.html?v=3Nxp0aGhskQ"></iframe></div>
+  <script>
+    // 각 폰에서 영상부터 열고 2.5초 뒤 ▦ 를 눌러 분할 목록까지 연다
+    setTimeout(function () {
+      ['a', 'b'].forEach(function (id) {
+        try {
+          var d = document.getElementById(id).contentDocument;
+          var b = d.getElementById('listBtn');
+          if (b) b.click();
+        } catch (e) {}
+      });
+    }, 2600);
+  </script>
+</body></html>
