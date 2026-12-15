@@ -3,7 +3,7 @@
  * - data/videos.json 은 네트워크 우선: 새 목록을 먼저 받고, 네트워크가 없을 때만 마지막 목록을 쓴다.
  * - 유튜브 영상(iframe)·썸네일은 캐시하지 않는다. 원본은 항상 유튜브에서 직접 재생된다.
  */
-const CACHE_NAME = 'danceshorts-v44'; // v44: 목록 광고 칸을 크게 — 아이콘 88px, 두 줄 문구, '지금 열기' 버튼, 진홍 테두리·왼쪽 기둥
+const CACHE_NAME = 'danceshorts-v45'; // v45: 광고 로테이션을 형제 영상모음 앱 6개까지 확장(급똥·서식왕 + 홈런·먹방·꿀잼·여행·낚시·썰)
 const SHELL = [
   './',
   './index.html',
@@ -16,6 +16,12 @@ const SHELL = [
   './splash.webp',
   './icons/ad-geupddong.png',
   './icons/ad-seosikwang.png',
+  './icons/ad-homerun.png',
+  './icons/ad-mukbang.png',
+  './icons/ad-fun.png',
+  './icons/ad-travel.png',
+  './icons/ad-fishing.png',
+  './icons/ad-love.png',
   './pkl-rate.js'
 ];
 
