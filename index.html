@@ -2501,6 +2501,18 @@
     splitResize();
   }
 
+  /* 목록에서 고른 칸이 보이게 — 시트가 분할 자리로 내려오는 동안(전환 0.22s) 목록의 보이는 높이가
+     달라지므로, 지금 한 번과 전환이 끝난 뒤에 한 번 더 가운데로 맞춘다. */
+  function scrollListTo(id) {
+    function go() {
+      var card = id ? sheetBodyEl.querySelector('.card[data-id="' + id + '"]') : null;
+      if (card) { try { card.scrollIntoView({ block: "center" }); } catch (e) {} }
+      else if (!id) sheetBodyEl.scrollTop = 0;
+    }
+    go();
+    setTimeout(go, 280);
+  }
+
   /* 분할로 들어갔다는 이력 — 뒤로가기로 닫으면 첫 화면 목록으로 */
   function pushSplitState() {
     try { if (!(history.state && history.state.dsSplit)) history.pushState({ dsSplit: 1 }, ""); } catch (e) {}
@@ -2670,9 +2682,7 @@
     if (fromHome) {
       /* 고른 순간부터 분할 — 목록은 그대로 두고 영상만 위에 얹는다 */
       enterSplitStart();
-      var chosen = sheetBodyEl.querySelector('.card[data-id="' + id + '"]');
-      if (chosen) { try { chosen.scrollIntoView({ block: "center" }); } catch (e) {} }
-      else sheetBodyEl.scrollTop = 0;
+      scrollListTo(id);                        // 고른 칸이 목록 가운데로
       pushSplitState();                        // 뒤로가기 → 첫 화면 목록
       showFeedHint();
     } else {
