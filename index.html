@@ -406,6 +406,36 @@
   .card .cs b{font-weight:500; color:rgba(255,255,255,.58)}
   .card .cd{margin-top:6px; font-size:10.6px; font-weight:400; line-height:1.52; color:rgba(255,255,255,.52);
     display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+  /* 목록에 섞이는 앱 소개 카드 (급똥·서식왕) — 영상 칸과 같은 한 줄 모양이되
+     왼쪽이 썸네일 대신 앱 아이콘이고, 작은 '광고' 표시로 광고임을 밝힌다. */
+  .adcard{
+    position:relative; display:flex; align-items:center; gap:11px; width:100%; box-sizing:border-box;
+    padding:9px 11px 9px 9px; border-radius:13px; text-decoration:none; color:#fff;
+    background:linear-gradient(100deg, rgba(255,59,107,.10), rgba(255,255,255,.035) 48%, rgba(255,255,255,.02));
+    border:1px solid rgba(255,59,107,.30);
+  }
+  .adcard:active{transform:scale(.99)}
+  .adcard .ad-ic{
+    flex:0 0 auto; width:54px; height:54px; border-radius:13px; overflow:hidden;
+    background:#141418; border:1px solid rgba(255,255,255,.12);
+  }
+  .adcard .ad-ic img{width:100%; height:100%; object-fit:cover; display:block}
+  .adcard .ad-meta{flex:1 1 auto; min-width:0}
+  .adcard .ad-top{display:flex; align-items:center; gap:6px; min-width:0}
+  .adcard .ad-name{
+    flex:0 1 auto; min-width:0; font-size:12.4px; font-weight:600; letter-spacing:-.3px; color:#f4f6f9;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .adcard .ad-badge{
+    flex:none; font-size:8.5px; font-weight:700; letter-spacing:.3px; line-height:1.5;
+    color:rgba(255,255,255,.62); border:1px solid rgba(255,255,255,.26); border-radius:4px; padding:0 4px;
+  }
+  .adcard .ad-line{
+    margin-top:4px; font-size:10.6px; line-height:1.5; color:rgba(255,255,255,.55);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .adcard .ad-go{flex:none; font-size:16px; line-height:1; color:rgba(255,255,255,.3); padding-left:2px}
+
   .sh-empty{padding:48px 20px; text-align:center;
     color:rgba(255,255,255,.5); font-size:12.5px; line-height:1.6}
   .sh-empty b{display:block; margin-bottom:6px; color:#fff; font-size:14.5px; font-weight:600}
@@ -1008,9 +1038,17 @@
   /* ── 앱 소개 배너 (급할 땐 · 서식왕) ──────────
      피드 사이에 광고 슬라이드를 끊지 않고, 10편마다 그 영상의 캑션 아래에 얇은 카드 하나만 둔다.
      두 앱을 번갈아 보여 주고, 누르면 새 땜으로 연다. */
+  /* 피드 배너와 목록 카드가 같은 앱 목록을 쓴다. img·name·line 은 목록 카드용,
+     icon·title·sub 는 피드 배너용. 문구는 실제 기능만 적는다(과장 금지). */
   var PROMOS = [
-    { icon: "🚽", title: "급할 땐 — 급똥", sub: "가까운 화장실 바로 찾기", url: "https://kiyoung762-design.github.io/toiletsos/" },
-    { icon: "👑", title: "원서식은 — 서식왕", sub: "필요한 서식 한 곳에서", url: "https://kiyoung762-design.github.io/docuhub/" }
+    { icon: "🚽", title: "급할 땐 — 급똥", sub: "가까운 화장실 바로 찾기",
+      img: "icons/ad-geupddong.png", name: "급똥",
+      line: "지금 급할 때, 가장 가까운 화장실로 바로 안내",
+      url: "https://kiyoung762-design.github.io/toiletsos/" },
+    { icon: "👑", title: "원서식은 — 서식왕", sub: "필요한 서식 한 곳에서",
+      img: "icons/ad-seosikwang.png", name: "서식왕",
+      line: "관공서·법원·은행 서식 2,388종, 원본 그대로",
+      url: "https://kiyoung762-design.github.io/docuhub/" }
   ];
   function makePromo(n) {
     var p = PROMOS[n % PROMOS.length];
@@ -1030,6 +1068,46 @@
     var s = document.createElement("span"); s.textContent = p.sub;
     tx.appendChild(b); tx.appendChild(s);
     a.appendChild(ic); a.appendChild(tx);
+    return a;
+  }
+
+  /* ── 목록의 앱 소개 카드 ────────────────
+     목록이 첫 화면이 되면서 광고가 보일 자리는 목록이다. 영상 9칸마다 한 칸씩,
+     급똥과 서식왕을 번갈아 둔다. 분류·'안 본 영상만'과 상관없이 흐름에 섞이지만,
+     편수(칩 숫자·"N편")에는 넣지 않는다 — 광고가 영상 수를 부풀리면 안 된다. */
+  var AD_GAP = 9;          // 영상 9칸마다 광고 1칸 (8~10 사이)
+  function makeAdCard(n) {
+    var p = PROMOS[n % PROMOS.length];
+    var a = document.createElement("a");
+    a.className = "adcard";
+    a.href = p.url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.setAttribute("aria-label", "광고 · " + p.name + " 앱 열기 (새 창)");
+
+    var box = document.createElement("span");
+    box.className = "ad-ic";
+    var img = document.createElement("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.src = p.img;
+    box.appendChild(img);
+
+    var meta = document.createElement("span");
+    meta.className = "ad-meta";
+    var top = document.createElement("span");
+    top.className = "ad-top";
+    var nm = document.createElement("span"); nm.className = "ad-name"; nm.textContent = p.name;
+    var bd = document.createElement("span"); bd.className = "ad-badge"; bd.textContent = "광고";
+    top.appendChild(nm); top.appendChild(bd);
+    var ln = document.createElement("span"); ln.className = "ad-line"; ln.textContent = p.line;
+    meta.appendChild(top); meta.appendChild(ln);
+
+    var go = document.createElement("span"); go.className = "ad-go"; go.textContent = "›";
+    go.setAttribute("aria-hidden", "true");
+
+    a.appendChild(box); a.appendChild(meta); a.appendChild(go);
     return a;
   }
 
@@ -2196,7 +2274,11 @@
       grid.appendChild(em);
     }
     var curId = appMode === "feed" && VIEW[idx] ? VIEW[idx].id : "";
-    items.forEach(function (v, i) { grid.appendChild(makeCard(v, i, v.id === curId)); });
+    var adN = 0;
+    items.forEach(function (v, i) {
+      if (i && i % AD_GAP === 0) grid.appendChild(makeAdCard(adN++));   // 영상 9칸마다 광고 1칸
+      grid.appendChild(makeCard(v, i, v.id === curId));
+    });
     sheetBodyEl.appendChild(grid);
   }
   function seenOnlyOn() { return !!unseenOnly; }

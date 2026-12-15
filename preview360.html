@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko"><title>360 검증용 틀 — 목록 광고</title>
+<style>
+  body{margin:0;background:#333;display:flex;gap:14px;padding:10px;font:12px sans-serif;color:#ddd}
+  .phone{width:360px;height:740px;border:0;background:#000;border-radius:14px;overflow:hidden}
+  .phone.tall{width:412px;height:915px}
+  .lab{display:flex;justify-content:space-between;margin-bottom:4px}
+  button{font:11px sans-serif;padding:3px 7px;border-radius:6px;border:1px solid #666;background:#444;color:#eee}
+</style>
+<body>
+<div>
+  <div class="lab"><span>360×740 · 첫 화면 목록</span><button onclick="go('a')">첫 광고 카드로</button></div>
+  <iframe class="phone" id="a" src="./index.html"></iframe>
+</div>
+<div>
+  <div class="lab"><span>412×915 · 목록</span><button onclick="go('b')">첫 광고 카드로</button></div>
+  <iframe class="phone tall" id="b" src="./index.html"></iframe>
+</div>
+<script>
+  // 광고 카드가 목록에서 어떻게 보이는지만 보는 틀. 실제 앱 화면을 그대로 띄운다.
+  function go(id) {
+    try {
+      var d = document.getElementById(id).contentDocument;
+      var a = d.querySelector('.adcard');
+      if (a) a.scrollIntoView({ block: 'center' });
+    } catch (e) {}
+  }
+</script>
+</body></html>
