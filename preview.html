@@ -441,7 +441,7 @@
   body.split-on .slide::after{opacity:.3}
   body.split-on .framebox .poster{object-fit:contain}
   body.split-on .sheet{
-    top:var(--stage-h, 202px);
+    top:calc(var(--top-h) + env(safe-area-inset-top) + var(--stage-h, 202px));
     transition:opacity .2s ease, transform .2s ease, top .22s ease;
   }
   body.split-on.split-drag .sheet{transition:opacity .2s ease, transform .2s ease}
@@ -2395,6 +2395,7 @@
       if (k >= 0) {
         if (k === idx) {
           if (stateAt(k) !== "playing") { canAuto = true; startAt(k, false); }
+          updateCounter();
           syncSplitCurrent();
           return;
         }
@@ -2423,6 +2424,7 @@
     sheetWasPlaying = false;
     var k = idxOfId(id);
     if (k >= 0) {
+      updateCounter();
       if (k === idx) { startAt(k, false); return; }
       goTo(k);
       return;
