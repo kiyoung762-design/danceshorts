@@ -406,7 +406,7 @@
   .card .cs b{font-weight:500; color:rgba(255,255,255,.58)}
   .card .cd{margin-top:6px; font-size:10.6px; font-weight:400; line-height:1.52; color:rgba(255,255,255,.52);
     display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
-  /* 목록에 섞이는 앱 소개 카드 (아래 PROMOS 여덟 앱) — 영상 칸보다 큰 광고 칸.
+  /* 목록에 섞이는 앱 소개 카드 (아래 PROMOS 두 앱) — 영상 칸보다 큰 광고 칸.
      위쪽에 큰 앱 아이콘 + 앱 이름 + '광고' 표시 + 두 줄 문구, 아래에 '지금 열기' 버튼.
      진홍(브랜드 색)을 왼쪽 기둥·테두리·글자·버튼에 살려 영상 칸과 한눈에 구분되게 하되,
      깜빡이는 효과는 쓰지 않고 다크 톤은 그대로 둔다. */
@@ -1054,14 +1054,11 @@
     [center - 1, center, center + 1].forEach(prefetchPoster);
   }
 
-  /* ── 앱 소개 배너 (급똥·서식왕 + 형제 영상모음 앱 6개) ──────────
+  /* ── 앱 소개 배너 (급똥·서식왕 두 앱) ──────────
      피드 사이에 광고 슬라이드를 끊지 않고, 10편마다 그 영상의 캑션 아래에 얇은 카드 하나만 둔다.
-     여덟 앱을 차례로 보여 주고, 누르면 새 탭으로 연다. */
+     두 앱을 번갈아 보여 주고, 누르면 새 탭으로 연다. */
   /* 피드 배너와 목록 카드가 같은 앱 목록을 쓴다. img·name·line 은 목록 카드용,
-     icon·title·sub 는 피드 배너용. 문구는 실제 기능만 적는다(과장 금지).
-     순서: 급똥·서식왕을 앞에 두고, 형제 영상모음 6개(홈런·먹방·꿀잼·여행·낚시·썰)를 뒤에 둔다.
-     뒤의 6개는 같은 틀(사건파일과 같은 영상 한 편씩 보는 앱)을 장르만 바꿔 만든 것이라
-     문구도 각 앱에 실제로 담긴 장르만 적는다. */
+     icon·title·sub 는 피드 배너용. 문구는 실제 기능만 적는다(과장 금지). */
   var PROMOS = [
     { icon: "🚽", title: "급할 땐 — 급똥", sub: "가까운 화장실 바로 찾기",
       img: "icons/ad-geupddong.png", name: "급똥",
@@ -1070,31 +1067,7 @@
     { icon: "👑", title: "원서식은 — 서식왕", sub: "필요한 서식 한 곳에서",
       img: "icons/ad-seosikwang.png", name: "서식왕",
       line: "관공서·법원·은행 서식 2,388종, 원본 그대로",
-      url: "https://kiyoung762-design.github.io/docuhub/" },
-    { icon: "⚾", title: "홈런파일 — KBO 하이라이트", sub: "한국시리즈·플레이오프 명장면",
-      img: "icons/ad-homerun.png", name: "홈런파일",
-      line: "KBO 하이라이트와 국가대표 경기를 한 편씩 이어 보기",
-      url: "https://kiyoung762-design.github.io/homerun-file/" },
-    { icon: "🍳", title: "먹방파일 — 먹방·요리", sub: "통닭·시장 먹거리·레시피까지",
-      img: "icons/ad-mukbang.png", name: "먹방파일",
-      line: "먹방·시장 먹거리·요리 레시피 영상을 한 편씩",
-      url: "https://kiyoung762-design.github.io/mukbang-file/" },
-    { icon: "😂", title: "꿀잼파일 — 예능·코미디", sub: "예능·스케치·코미디 한 편씩",
-      img: "icons/ad-fun.png", name: "꿀잼파일",
-      line: "예능·스케치·코미디 웃긴 영상을 한 편씩",
-      url: "https://kiyoung762-design.github.io/fun-file/" },
-    { icon: "🌍", title: "여행파일 — 여행·풍경", sub: "해외 여행기와 국내 풍경",
-      img: "icons/ad-travel.png", name: "여행파일",
-      line: "국내·해외 여행기와 풍경 영상을 한 편씩",
-      url: "https://kiyoung762-design.github.io/travel-file/" },
-    { icon: "🎣", title: "낚시파일 — 낚시·아웃도어", sub: "바다낚시·루어·낚시캠핑",
-      img: "icons/ad-fishing.png", name: "낚시파일",
-      line: "바다낚시·루어·낚시캠핑 영상을 한 편씩",
-      url: "https://kiyoung762-design.github.io/fishing-file/" },
-    { icon: "🗣️", title: "썰파일 — 사연·썰", sub: "부부·가족·연애 사연",
-      img: "icons/ad-love.png", name: "썰파일",
-      line: "부부·가족·연애 사연을 다룬 썰 영상을 한 편씩",
-      url: "https://kiyoung762-design.github.io/love-file/" }
+      url: "https://kiyoung762-design.github.io/docuhub/" }
   ];
   function makePromo(n) {
     var p = PROMOS[n % PROMOS.length];
@@ -1119,11 +1092,11 @@
 
   /* ── 목록의 앱 소개 카드 ────────────────
      목록이 첫 화면이 되면서 광고가 보일 자리는 목록이다. 영상 8칸마다 한 칸씩,
-     여덟 앱(급똥·서식왕·홈런·먹방·꿀잼·여행·낚시·썰)을 차례로 둔다.
+     두 앱(급똥·서식왕)을 번갈아 둔다.
      영상 칸보다 크게(아이콘 88px·두 줄 문구·'지금 열기' 버튼) 둔다.
      분류·'안 본 영상만'과 상관없이 흐름에 섞이지만,
      편수(칩 숫자·"N편")에는 넣지 않는다 — 광고가 영상 수를 부풀리면 안 된다. */
-  var AD_GAP = 8;          // 영상 8칸마다 광고 1칸 — 69편 기준 8자리라 앱 8개가 한 바퀴 다 돈다
+  var AD_GAP = 8;          // 영상 8칸마다 광고 1칸 — 69편 기준 8자리라 급똥·서식왕이 4번씩 고르게 나온다
   function makeAdCard(n) {
     var p = PROMOS[n % PROMOS.length];
     var a = document.createElement("a");
