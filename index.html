@@ -536,9 +536,12 @@
   // 브라우저가 이전 스크롤 위치를 되살리면 랜덤 시작이 0번으로 돌아간다 — 직접 잡는다.
   try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
 
-  /* 새로고침 직전에 보던 영상을 sessionStorage에 남기고, 다시 열리면 그 영상부터 시작한다. */
+  /* 새로고침 직전에 보던 영상을 sessionStorage에 남기고, 다시 열리면 그 영상부터 시작한다.
+     목록(첫 화면)에 있을 때는 돌아갈 영상이 없으니 남기지 않는다 — 남기면 새 버전 적용 새로고침 뒤에
+     목록이 아니라 영상이 열리는 원인이 된다. */
   function saveResume() {
     try {
+      if (appMode !== "feed") return;
       var v = VIEW[idx];
       if (v) sessionStorage.setItem(RESUME_KEY, JSON.stringify({ id: v.id, at: Date.now() }));
     } catch (e) {}
