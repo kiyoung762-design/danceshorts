@@ -212,7 +212,7 @@
   .ic.seen-on{color:#48e08f; border-color:rgba(72,224,143,.42); background:rgba(72,224,143,.12)}
 
   /* 상단 버튼이 여섯 개가 되어 좁은 화면에서도 한 줄에 들어가게 조금 좁힌다 */
-  @media (max-width:400px){
+  @media (max-width:440px){
     .top{padding-left:12px; padding-right:12px}
     .top-actions{gap:6px}
     .ic{width:31px; height:31px}
@@ -220,8 +220,8 @@
     .brand{font-size:13.5px}
     .brand span{font-size:10.5px; margin-left:5px}
   }
-  /* 정말 좁은 화면(360dp 등)에서는 로그인 버튼의 글자를 빼고 구글 마크만 남긴다 */
-  @media (max-width:374px){
+  /* 정말 좁은 화면(360~375dp)에서는 로그인 버튼의 글자를 빼고 구글 마크만 남긴다 */
+  @media (max-width:380px){
     .top-actions{gap:5px}
     .ic{width:30px; height:30px}
     .gbtn{width:30px; height:30px; padding:0; justify-content:center; border-radius:50%}
@@ -372,7 +372,9 @@
   .sheet-body{
     flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
     padding:2px 14px calc(26px + env(safe-area-inset-bottom));
+    scrollbar-width:none;
   }
+  .sheet-body::-webkit-scrollbar{display:none}
   .grid{display:grid; grid-template-columns:1fr 1fr; gap:11px 10px}
   .card{
     position:relative; display:block; text-align:left; width:100%;
