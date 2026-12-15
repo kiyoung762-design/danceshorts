@@ -6,7 +6,7 @@
 <title>사건파일 — 광고 없이 보는 실화 범죄·미스터리 한 편씩</title>
 <meta name="description" content="광고 없이 보는 실화 범죄·미스터리 영상을 한 화면에 하나씩. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-14-z7">
+<meta name="app-build" content="2026-12-15-z8">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -211,14 +211,22 @@
   /* 상단 '안 본 영상만 보기' 토글 */
   .ic.seen-on{color:#48e08f; border-color:rgba(72,224,143,.42); background:rgba(72,224,143,.12)}
 
-  /* 상단 버튼이 다섯 개가 되어 좁은 화면에서도 한 줄에 들어가게 조금 좁힌다 */
+  /* 상단 버튼이 여섯 개가 되어 좁은 화면에서도 한 줄에 들어가게 조금 좁힌다 */
   @media (max-width:400px){
     .top{padding-left:12px; padding-right:12px}
     .top-actions{gap:6px}
-    .ic{width:32px; height:32px}
+    .ic{width:31px; height:31px}
     .gbtn{height:28px; padding:0 9px 0 7px; gap:5px}
-    .brand{font-size:14px}
-    .brand span{font-size:11px; margin-left:6px}
+    .brand{font-size:13.5px}
+    .brand span{font-size:10.5px; margin-left:5px}
+  }
+  /* 정말 좁은 화면(360dp 등)에서는 로그인 버튼의 글자를 빼고 구글 마크만 남긴다 */
+  @media (max-width:374px){
+    .top-actions{gap:5px}
+    .ic{width:30px; height:30px}
+    .gbtn{width:30px; height:30px; padding:0; justify-content:center; border-radius:50%}
+    .gbtn span{display:none}
+    .gbtn svg{width:15px; height:15px}
   }
 
   /* ── 안내·토스트 ────────────────────────── */
@@ -316,6 +324,80 @@
   .splash .s-brand span{
     display:block; margin-top:8px; font-size:13px; color:rgba(255,255,255,.75); letter-spacing:1px;
   }
+
+  /* ── 사건 목록 '사건 기록' ─────────────────
+     헤더의 ▦ 를 누르면 어두운 서류철처럼 전체 사건이 격자로 열린다.
+     피드는 그대로 뒤에 두고 덮었다가 걷기만 해서, 닫으면 보던 자리(과 재생)로 돌아온다. */
+  .sheet{
+    position:fixed; inset:0; z-index:55; left:50%; transform:translate(-50%,10px);
+    width:var(--app-w); max-width:100%; display:flex; flex-direction:column;
+    background:
+      radial-gradient(120% 52% at 50% 0%, rgba(255,59,107,.07), rgba(0,0,0,0) 62%),
+      #070708;
+    opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .sheet.on{opacity:1; transform:translate(-50%,0); pointer-events:auto}
+  .sheet-head{
+    flex:none; display:flex; align-items:center; gap:10px;
+    padding:calc(env(safe-area-inset-top) + 9px) 14px 6px;
+  }
+  .sh-back{
+    flex:none; width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.13); color:#fff;
+  }
+  .sh-back:active{transform:scale(.93)}
+  .sh-title{
+    flex:1 1 auto; min-width:0; display:flex; align-items:baseline; gap:7px;
+    font-size:15.5px; font-weight:700; letter-spacing:-.3px;
+  }
+  .sh-title span{flex:none; font-size:11px; font-weight:500; color:rgba(255,255,255,.42); letter-spacing:0}
+  .sh-seen{
+    flex:none; height:29px; padding:0 10px; border-radius:999px; font-size:11px; font-weight:600;
+    letter-spacing:-.2px; color:rgba(255,255,255,.62);
+    border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.05);
+  }
+  .sh-seen.on{color:#48e08f; border-color:rgba(72,224,143,.45); background:rgba(72,224,143,.12)}
+
+  .chips{flex:none; display:flex; gap:6px; padding:2px 14px 10px;
+    overflow-x:auto; scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:none; height:28px; padding:0 11px; border-radius:999px; white-space:nowrap;
+    font-size:11.5px; font-weight:600; letter-spacing:-.2px; color:rgba(255,255,255,.6);
+    border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.04);
+  }
+  .chip.on{color:#fff; border-color:rgba(255,59,107,.55); background:rgba(255,59,107,.16)}
+
+  .sheet-body{
+    flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+    padding:2px 14px calc(26px + env(safe-area-inset-bottom));
+  }
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:11px 10px}
+  .card{
+    position:relative; display:block; text-align:left; width:100%;
+    border-radius:11px; overflow:hidden; background:#0c0c0f;
+    border:1px solid rgba(255,255,255,.075);
+  }
+  .card:active{transform:scale(.984)}
+  .card.cur{border-color:rgba(255,59,107,.5)}
+  .card .tl{position:relative; aspect-ratio:16/9; background:#141418; overflow:hidden}
+  .card .tl img{width:100%; height:100%; object-fit:cover; display:block; background:#141418}
+  .card .dur{position:absolute; right:5px; bottom:5px; padding:1px 4px; border-radius:4px;
+    font-size:10px; font-weight:700; letter-spacing:.1px; color:#fff; background:rgba(0,0,0,.74)}
+  .card .wk{position:absolute; left:5px; top:5px; padding:1.5px 5px; border-radius:999px;
+    font-size:9.5px; font-weight:700; letter-spacing:.1px; color:#7ff0b6;
+    background:rgba(6,18,12,.8); border:1px solid rgba(72,224,143,.4)}
+  .card .meta{padding:7px 8px 8px}
+  .card .ct{font-size:11.5px; font-weight:600; line-height:1.4; color:#e9edf2;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  .card .cs{margin-top:4px; font-size:10px; font-weight:400; color:rgba(255,255,255,.38);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .card .cs b{font-weight:500; color:rgba(255,255,255,.55)}
+  .sh-empty{grid-column:1 / -1; padding:48px 20px; text-align:center;
+    color:rgba(255,255,255,.5); font-size:12.5px; line-height:1.6}
+  .sh-empty b{display:block; margin-bottom:6px; color:#fff; font-size:14.5px; font-weight:600}
+  body.sheet-on .pbar{display:none}
 </style>
 </head>
 <body>
@@ -367,6 +449,9 @@
 <header class="top">
   <div class="brand">사건파일 <span id="counter"></span></div>
   <div class="top-actions">
+    <button class="ic" id="listBtn" type="button" aria-label="사건 목록" title="사건 목록">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="3.6" width="7.2" height="7.2" rx="1.6"/><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="1.6"/><rect x="3.6" y="13.2" width="7.2" height="7.2" rx="1.6"/><rect x="13.2" y="13.2" width="7.2" height="7.2" rx="1.6"/></svg>
+    </button>
     <button class="ic" id="likedBtn" type="button" aria-label="좋아요한 영상만 보기" aria-pressed="false" title="좋아요한 영상만 보기">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.2C12 20.2 4 15.4 4 10.3A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.9c0 5.1-8 9.9-8 9.9Z"/></svg>
     </button>
@@ -398,6 +483,18 @@
 <main class="feed" id="feed" aria-live="polite">
   <div class="empty"><b>사건파일</b><p>실화 범죄 이야기를 불러오는 중…</p></div>
 </main>
+
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="사건 목록" aria-hidden="true">
+  <div class="sheet-head">
+    <button class="sh-back" id="sheetClose" type="button" aria-label="목록 닫고 보던 영상으로">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+    </button>
+    <div class="sh-title">사건 기록<span id="sheetCount"></span></div>
+    <button class="sh-seen" id="sheetSeen" type="button" aria-pressed="false">안 본 것만</button>
+  </div>
+  <div class="chips" id="sheetChips" role="tablist" aria-label="사건 분류"></div>
+  <div class="sheet-body" id="sheetBody"></div>
+</section>
 
 <div class="hint" id="hint">옆으로 넘기기 · 두 번 탭(또는 ⛶)하면 가로 전체화면</div>
 <div class="toast" id="toast" role="status"></div>
@@ -730,7 +827,7 @@
   }
 
   /* ── 피드 ─────────────────────────────── */
-  function buildView(reset) {
+  function buildView(reset, startId) {
     destroyAll();
     VIEW = currentList();
     feed.innerHTML = "";
@@ -763,10 +860,10 @@
     updateCounter();
     if (reset) {
       observeSlides();
-      if (openDeepLink()) return;                      // ?v= 로 들어왔으면 그 영상부터
-      var resumeId = peekResume();                     // 새로고침 전에 보던 영상이 있으면 거기서부터
+      if (!startId && openDeepLink()) return;          // ?v= 로 들어왔으면 그 영상부터
+      var resumeId = startId || peekResume();          // 목록에서 고른 영상 / 새로고침 전에 보던 영상
+      if (!startId) clearResume();
       var resumeAt = resumeId ? idxOfId(resumeId) : -1;
-      clearResume();
       var start = resumeAt >= 0 ? resumeAt : pickStartAt();   // 열 때마다(필터를 바꿀 때마다) 다른 영상부터
       idx = start;
       jumpTo(start);
@@ -1737,6 +1834,10 @@
   });
 
   document.addEventListener("keydown", function (e) {
+    if (sheetOpen) {                                   // 목록이 열려 있으면 피드 단축키는 쉰다
+      if (e.key === "Escape") { e.preventDefault(); closeSheet(false); }
+      return;
+    }
     if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); goTo(idx + 1); }
     if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); goTo(idx - 1); }
     if (e.key === " ") {
@@ -1870,6 +1971,191 @@
   });
   renderSeenBtn();
 
+  /* ── 사건 목록 '사건 기록' ────────────────
+     헤더의 ▦ 를 누르면 전체 사건이 격자로 열린다. 목록에서 고른 영상부터 피드가 이어진다.
+     피드는 뒤에 그대로 두고 덮었다가 걷기만 해서, 닫으면 보던 자리로 돌아온다.
+     분류 칩과 '안 본 것만'은 피드와 같은 값을 쓴다. */
+  var CATS = ["해외 사건", "국내 사건", "미제사건", "미스터리", "실화 사건"];
+  var sheetEl = $("#sheet"), sheetBodyEl = $("#sheetBody"), sheetChipsEl = $("#sheetChips");
+  var sheetOpen = false, sheetCat = "", sheetWasPlaying = false, sheetDirtyFeed = false;
+
+  /* 길이(초) → 36:02 · 1:04:43 */
+  function fmtLen(sec) {
+    var s = Math.round(Number(sec) || 0);
+    if (!(s > 0)) return "";
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), q = s % 60;
+    var mm = String(m); if (h && m < 10) mm = "0" + mm;
+    return (h ? h + ":" + mm : mm) + ":" + (q < 10 ? "0" + q : q);
+  }
+  function tagOf(v) { return (v && v.tag) || "실화 사건"; }
+  function sheetItems() {
+    return ALL.filter(function (v) {
+      if (sheetCat && tagOf(v) !== sheetCat) return false;
+      return !(unseenOnly && isWatched(v.id));
+    });
+  }
+
+  function makeChip(label, key, n) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (sheetCat === key ? " on" : "");
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", sheetCat === key ? "true" : "false");
+    b.textContent = label + " " + n;
+    b.addEventListener("click", function () { sheetCat = key; renderSheet(); });
+    return b;
+  }
+
+  /* 목록의 한 칸 — 썸네일 · 길이 · ✓ 봤음 · 제목 · 채널/분류 */
+  function makeCard(v, i, cur) {
+    var card = document.createElement("button");
+    card.type = "button";
+    card.className = "card" + (cur ? " cur" : "");
+    card.setAttribute("aria-label", (v.title || "사건") + " · " + (v.channel || "") +
+      (fmtLen(v.len) ? " · " + fmtLen(v.len) : "") + (isWatched(v.id) ? " · 봤음" : ""));
+
+    var tl = document.createElement("div");
+    tl.className = "tl";
+    var img = document.createElement("img");
+    img.alt = "";
+    img.loading = i < 6 ? "eager" : "lazy";
+    img.decoding = "async";
+    img.src = thumb(v.id);
+    img.addEventListener("error", function () {
+      if (img.dataset.fb) { img.style.opacity = "0"; return; }
+      img.dataset.fb = "1";
+      img.src = thumbFallback(v.id);
+    });
+    tl.appendChild(img);
+    if (isWatched(v.id)) {
+      var wk = document.createElement("span"); wk.className = "wk"; wk.textContent = "✓ 봤음";
+      tl.appendChild(wk);
+    }
+    var len = fmtLen(v.len);
+    if (len) {
+      var d = document.createElement("span"); d.className = "dur"; d.textContent = len;
+      tl.appendChild(d);
+    }
+
+    var meta = document.createElement("div"); meta.className = "meta";
+    var ct = document.createElement("div"); ct.className = "ct"; ct.textContent = v.title || "실화 사건";
+    var cs = document.createElement("div"); cs.className = "cs";
+    var ch = document.createElement("b"); ch.textContent = v.channel || "YouTube";
+    cs.appendChild(ch);
+    cs.appendChild(document.createTextNode(" · " + tagOf(v)));
+    meta.appendChild(ct); meta.appendChild(cs);
+
+    card.appendChild(tl); card.appendChild(meta);
+    card.addEventListener("click", function () { pickFromSheet(v.id); });
+    return card;
+  }
+
+  function renderSheet() {
+    if (!sheetBodyEl) return;
+    /* 분류 칩 — 지금 걸러진 것(안 본 것만) 기준으로 센다 */
+    var base = ALL.filter(function (v) { return !(unseenOnly && isWatched(v.id)); });
+    var counts = {};
+    for (var b = 0; b < base.length; b++) { var t = tagOf(base[b]); counts[t] = (counts[t] || 0) + 1; }
+    var cats = CATS.filter(function (c) { return counts[c]; });
+    Object.keys(counts).forEach(function (c) { if (cats.indexOf(c) < 0) cats.push(c); });
+    sheetChipsEl.innerHTML = "";
+    sheetChipsEl.appendChild(makeChip("전체", "", base.length));
+    cats.forEach(function (c) { sheetChipsEl.appendChild(makeChip(c, c, counts[c])); });
+
+    var items = sheetItems();
+    var cnt = $("#sheetCount"); if (cnt) cnt.textContent = items.length + "편";
+    var sb = $("#sheetSeen");
+    if (sb) {
+      sb.classList.toggle("on", seenOnlyOn());
+      sb.setAttribute("aria-pressed", String(seenOnlyOn()));
+    }
+
+    sheetBodyEl.innerHTML = "";
+    var grid = document.createElement("div");
+    grid.className = "grid";
+    if (!items.length) {
+      var em = document.createElement("div");
+      em.className = "sh-empty";
+      var eb = document.createElement("b"); eb.textContent = "이 분류에 담긴 사건이 없어요";
+      var ep = document.createElement("span");
+      ep.textContent = seenOnlyOn() ? "안 본 것만 보는 중이라 다 걸러졌어요." : "다른 분류를 골라 보세요.";
+      em.appendChild(eb); em.appendChild(ep);
+      grid.appendChild(em);
+    }
+    var curId = VIEW[idx] ? VIEW[idx].id : "";
+    items.forEach(function (v, i) { grid.appendChild(makeCard(v, i, v.id === curId)); });
+    sheetBodyEl.appendChild(grid);
+  }
+  function seenOnlyOn() { return !!unseenOnly; }
+
+  function openSheet() {
+    if (sheetOpen || !ALL.length) return;
+    sheetOpen = true;
+    sheetDirtyFeed = false;
+    sheetWasPlaying = stateAt(idx) === "playing";
+    if (sheetWasPlaying) pauseAt(idx, "paused");      // 목록 보는 동안 소리가 나지 않게
+    renderSheet();
+    sheetBodyEl.scrollTop = 0;
+    sheetEl.classList.add("on");
+    sheetEl.setAttribute("aria-hidden", "false");
+    document.body.classList.add("sheet-on");
+    try { history.pushState({ dsSheet: 1 }, ""); } catch (e) {}   // 뒤로가기로 닫기
+    var back = $("#sheetClose"); if (back && back.focus) back.focus();
+  }
+
+  function hideSheet() {
+    sheetOpen = false;
+    sheetEl.classList.remove("on");
+    sheetEl.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("sheet-on");
+  }
+  function unwindHistory() {
+    if (history.state && history.state.dsSheet) { try { history.back(); } catch (e) {} }
+  }
+
+  /* 닫기·뒤로가기 — 보던 영상 그대로, 재생 중이었으면 이어서 */
+  function closeSheet(keepHistory) {
+    if (!sheetOpen) return;
+    hideSheet();
+    if (!keepHistory) unwindHistory();
+    var dirty = sheetDirtyFeed; sheetDirtyFeed = false;
+    var resume = sheetWasPlaying; sheetWasPlaying = false;
+    if (dirty) { buildView(true); return; }        // 필터를 바꿨으면 그 필터로 피드를 다시 세운다
+    if (resume) startAt(idx, false);
+  }
+
+  /* 목록에서 영상 고르기 — 그 영상부터 피드가 이어진다 */
+  function pickFromSheet(id) {
+    if (!sheetOpen) return;
+    hideSheet();
+    sheetDirtyFeed = false;
+    sheetWasPlaying = false;
+    unwindHistory();
+    var k = idxOfId(id);
+    if (k >= 0) {
+      if (k === idx) { startAt(k, false); return; }
+      goTo(k);
+      return;
+    }
+    // 지금 피드에 없는 영상(좋아요한 영상만 보기 등)이면 그 필터를 풀고 고른 영상부터 다시 세운다
+    if (likedOnly) { likedOnly = false; renderLikedBtn(); }
+    if (unseenOnly && isWatched(id)) { unseenOnly = false; renderSeenBtn(); }
+    buildView(true, id);
+  }
+
+  $("#listBtn").addEventListener("click", openSheet);
+  $("#sheetClose").addEventListener("click", function () { closeSheet(false); });
+  $("#sheetSeen").addEventListener("click", function () {
+    unseenOnly = !unseenOnly;
+    renderSeenBtn();
+    renderSheet();
+    sheetDirtyFeed = true;      // 피드는 목록을 닫을 때 한 번만 다시 세운다(보는 동안 소리·화면이 튀지 않게)
+    if (unseenOnly) toast("안 본 영상만 보는 중이에요");
+  });
+  window.addEventListener("popstate", function () {
+    if (sheetOpen) closeSheet(true);          // 안드로이드 뒤로가기 = 목록 닫고 보던 영상으로
+  });
+
   /* ── 인앱 브라우저 ────────────────────── */
   function isIOS() {
     var ua = navigator.userAgent || "";
@@ -1953,6 +2239,6 @@
 </script>
 
   <!-- 구글플레이 평점 팝업 — 출시 때 채울 패키지명은 pkl-rate.js 맨 위 PLAY_PACKAGE 한 줄 -->
-  <script src="pkl-rate.js?v=2"></script>
+  <script src="pkl-rate.js?v=3"></script>
 </body>
 </html>
