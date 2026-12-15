@@ -3,7 +3,7 @@
  * - data/videos.json 은 네트워크 우선: 새 목록을 먼저 받고, 네트워크가 없을 때만 마지막 목록을 쓴다.
  * - 유튜브 영상(iframe)·썸네일은 캐시하지 않는다. 원본은 항상 유튜브에서 직접 재생된다.
  */
-const CACHE_NAME = 'danceshorts-v38'; // v38: 사건 목록(사건 기록) — ▦ 로 전체 목록·분류·봤음·길이, 뒤로가기로 보던 영상 복귀
+const CACHE_NAME = 'danceshorts-v39'; // v39: 목록이 첫 화면 — 한 줄에 한 편(큰 썸네일 왼쪽·설명 오른쪽), 고르면 재생, ▦/뒤로가기로 목록
 const SHELL = [
   './',
   './index.html',

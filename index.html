@@ -6,7 +6,7 @@
 <title>사건파일 — 광고 없이 보는 실화 범죄·미스터리 한 편씩</title>
 <meta name="description" content="광고 없이 보는 실화 범죄·미스터리 영상을 한 화면에 하나씩. 원본 영상은 유튜브에서 그대로 재생됩니다.">
 <meta name="theme-color" content="#000000">
-<meta name="app-build" content="2026-12-15-z8">
+<meta name="app-build" content="2026-12-15-z9">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -371,35 +371,54 @@
 
   .sheet-body{
     flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
-    padding:2px 14px calc(26px + env(safe-area-inset-bottom));
+    padding:2px 12px calc(26px + env(safe-area-inset-bottom));
     scrollbar-width:none;
   }
   .sheet-body::-webkit-scrollbar{display:none}
-  .grid{display:grid; grid-template-columns:1fr 1fr; gap:11px 10px}
+  /* 한 줄에 하나 — 왼쪽에 큰 썸네일, 오른쪽에 제목·정보·설명 */
+  .grid{display:flex; flex-direction:column; gap:9px}
   .card{
-    position:relative; display:block; text-align:left; width:100%;
-    border-radius:11px; overflow:hidden; background:#0c0c0f;
+    position:relative; display:flex; align-items:stretch; text-align:left; width:100%;
+    border-radius:13px; overflow:hidden; background:#0c0c0f;
     border:1px solid rgba(255,255,255,.075);
   }
-  .card:active{transform:scale(.984)}
-  .card.cur{border-color:rgba(255,59,107,.5)}
-  .card .tl{position:relative; aspect-ratio:16/9; background:#141418; overflow:hidden}
+  .card:active{transform:scale(.99)}
+  .card.cur{border-color:rgba(255,59,107,.5); background:#120c10}
+  .card .tl{
+    position:relative; flex:0 0 42%; align-self:center; margin:8px 0 8px 8px;
+    aspect-ratio:16/9; background:#141418; overflow:hidden; border-radius:9px;
+  }
   .card .tl img{width:100%; height:100%; object-fit:cover; display:block; background:#141418}
-  .card .dur{position:absolute; right:5px; bottom:5px; padding:1px 4px; border-radius:4px;
-    font-size:10px; font-weight:700; letter-spacing:.1px; color:#fff; background:rgba(0,0,0,.74)}
-  .card .wk{position:absolute; left:5px; top:5px; padding:1.5px 5px; border-radius:999px;
+  .card .tl::after{                 /* 썸네일 위에 얇게 덮어 글자 배지가 읽히게 */
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,0) 42%,rgba(0,0,0,.34));
+  }
+  .card .dur{position:absolute; right:5px; bottom:5px; z-index:2; padding:1.5px 5px; border-radius:5px;
+    font-size:10.5px; font-weight:700; letter-spacing:.1px; color:#fff; background:rgba(0,0,0,.78)}
+  .card .wk{position:absolute; left:5px; top:5px; z-index:2; padding:1.5px 6px; border-radius:999px;
     font-size:9.5px; font-weight:700; letter-spacing:.1px; color:#7ff0b6;
-    background:rgba(6,18,12,.8); border:1px solid rgba(72,224,143,.4)}
-  .card .meta{padding:7px 8px 8px}
-  .card .ct{font-size:11.5px; font-weight:600; line-height:1.4; color:#e9edf2;
+    background:rgba(6,18,12,.82); border:1px solid rgba(72,224,143,.4)}
+  .card .meta{flex:1 1 auto; min-width:0; padding:9px 10px 9px 11px; display:flex; flex-direction:column; justify-content:center}
+  .card .ct{font-size:12.8px; font-weight:600; line-height:1.42; letter-spacing:-.2px; color:#eef1f5;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
-  .card .cs{margin-top:4px; font-size:10px; font-weight:400; color:rgba(255,255,255,.38);
+  .card .cs{margin-top:4px; font-size:10px; font-weight:400; color:rgba(255,255,255,.4);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .card .cs b{font-weight:500; color:rgba(255,255,255,.55)}
-  .sh-empty{grid-column:1 / -1; padding:48px 20px; text-align:center;
+  .card .cs b{font-weight:500; color:rgba(255,255,255,.58)}
+  .card .cd{margin-top:6px; font-size:10.8px; font-weight:400; line-height:1.5; color:rgba(255,255,255,.5);
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+  .sh-empty{padding:48px 20px; text-align:center;
     color:rgba(255,255,255,.5); font-size:12.5px; line-height:1.6}
   .sh-empty b{display:block; margin-bottom:6px; color:#fff; font-size:14.5px; font-weight:600}
   body.sheet-on .pbar{display:none}
+
+  /* ── 첫 화면(목록) ──────────────────────
+     앱을 열면 목록이 먼저 뜬다. 이때는 상단 앱 바(브랜드·로그인·랜덤·공유)를 목록 위에 그대로 두고,
+     목록의 머리줄은 그 아래에서 시작한다. 목록 자체가 첫 화면이라 ▦·♥·✓ 필터는 숨긴다. */
+  body.home .top{z-index:58}
+  body.home .sheet{padding-top:calc(var(--top-h) + env(safe-area-inset-top))}
+  body.home .sheet-head{padding-top:9px}
+  body.home #sheetClose{display:none}
+  body.home #listBtn, body.home #likedBtn, body.home #seenBtn{display:none}
 </style>
 </head>
 <body>
@@ -796,6 +815,7 @@
       })
       .catch(function (e) {
         if (window.console && console.error) console.error("loadData", e);
+        if (appMode === "home") { hideSheet(); document.body.classList.remove("home"); }   // 목록 대신 다시 시도 화면
         feed.innerHTML = '<div class="empty"><b>목록을 불러오지 못했어요</b><p>잠시 뒤 다시 시도해 주세요.</p>' +
           '<button type="button" id="retryBtn">다시 시도</button></div>';
         document.getElementById("retryBtn").addEventListener("click", function () {
@@ -862,9 +882,17 @@
     updateCounter();
     if (reset) {
       observeSlides();
-      if (!startId && openDeepLink()) return;          // ?v= 로 들어왔으면 그 영상부터
-      var resumeId = startId || peekResume();          // 목록에서 고른 영상 / 새로고침 전에 보던 영상
+      if (!startId && !deepLinkDone && openDeepLink()) return;   // ?v= 로 들어왔으면 목록 없이 그 영상부터
+      var resumeId = startId || peekResume();                   // 고른 영상 / 새로고침 전에 보던 영상
       if (!startId) clearResume();
+      if (appMode === "home" && !resumeId) {                    // 첫 화면(목록) — 재생하지 않고 기다린다
+        idx = 0;
+        jumpTo(0);
+        prefetchPosters(0);
+        updateCounter();
+        return;
+      }
+      if (appMode === "home") { appMode = "feed"; hideSheet(); document.body.classList.remove("home"); pushFeedState(); }   // 새로고침 복귀는 보던 영상부터
       var resumeAt = resumeId ? idxOfId(resumeId) : -1;
       var start = resumeAt >= 0 ? resumeAt : pickStartAt();   // 열 때마다(필터를 바꿀 때마다) 다른 영상부터
       idx = start;
@@ -1671,6 +1699,7 @@
   }
 
   function preloadNext(dir) {
+    if (appMode === "home") return;        // 목록이 떠 있는 동안에는 재생기를 만들지 않는다
     if (!gestureSeen || !VIEW.length) return;
     var list = dir ? [dir] : [1, -1];
     list.forEach(function (d) {
@@ -1728,6 +1757,7 @@
     if (FS) setFsSlide(idx);
     parkExcept(idx);
     trimPlayers();
+    if (appMode === "home") return;          // 첫 화면(목록)에서는 재생하지 않는다
     if (!gestureSeen || !canAuto) return;     // 아직 한 번도 안 만졌으면 재생 버튼 그대로
     var slide = slideAt(idx);
     if (!slide || slide.dataset.state !== "idle") return;
@@ -1774,6 +1804,7 @@
   }
 
   function updateCounter() {
+    if (appMode === "home") { counterEl.textContent = ""; updatePbar(); return; }
     counterEl.textContent = VIEW.length ? (idx + 1) + " / " + VIEW.length : "";
     updatePbar();
   }
@@ -1830,14 +1861,20 @@
 
   $("#randomBtn").addEventListener("click", function () {
     if (VIEW.length < 2) return;
+    if (appMode === "home") {                     // 목록에서는 "랜덤으로 한 편" = 그 영상부터 재생
+      var pick = Math.floor(Math.random() * ALL.length);
+      var v = ALL[pick];
+      if (v) pickFromSheet(v.id);
+      return;
+    }
     var n = idx;
     while (n === idx) n = Math.floor(Math.random() * VIEW.length);
     goTo(n);
   });
 
   document.addEventListener("keydown", function (e) {
-    if (sheetOpen) {                                   // 목록이 열려 있으면 피드 단축키는 쉰다
-      if (e.key === "Escape") { e.preventDefault(); closeSheet(false); }
+    if (sheetOpen) {                                   // 목록이 떠 있으면 피드 단축키는 쉰다
+      if (e.key === "Escape" && !sheetHome) { e.preventDefault(); closeSheet(false); }
       return;
     }
     if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); goTo(idx + 1); }
@@ -1857,7 +1894,13 @@
     if (!id) return false;
     var hit = VIEW.findIndex(function (v) { return v.id === id; });
     if (hit < 0) return false;
+    deepLinkDone = true;
+    appMode = "feed";                 // 공유 링크로 들어오면 목록을 거치지 않고 바로 그 영상
+    hideSheet();
+    document.body.classList.remove("home");
+    pushFeedState();                  // 뒤로가기 → 목록
     idx = hit;
+    updateCounter();
     setTimeout(function () { goTo(hit); updateCounter(); }, 50);
     setTimeout(onSettle, 900);      // 이동이 끝난 자리에서 자동 재생
     return true;
@@ -1980,6 +2023,10 @@
   var CATS = ["해외 사건", "국내 사건", "미제사건", "미스터리", "실화 사건"];
   var sheetEl = $("#sheet"), sheetBodyEl = $("#sheetBody"), sheetChipsEl = $("#sheetChips");
   var sheetOpen = false, sheetCat = "", sheetWasPlaying = false, sheetDirtyFeed = false;
+  var appMode = "home";        // "home" = 목록이 첫 화면 / "feed" = 영상을 고른 뒤 재생 화면
+  var sheetHome = false;       // 목록이 첫 화면으로 떠 있는가(아니면 피드 위에 덮인 것)
+  var deepLinkDone = false;    // ?v= 는 한 번만 처리한다
+  var feedHintShown = false;
 
   /* 길이(초) → 36:02 · 1:04:43 */
   function fmtLen(sec) {
@@ -2008,7 +2055,7 @@
     return b;
   }
 
-  /* 목록의 한 칸 — 썸네일 · 길이 · ✓ 봤음 · 제목 · 채널/분류 */
+  /* 목록의 한 칸 — 왼쪽에 큰 썸네일, 오른쪽에 제목·채널/분류·길이·설명 */
   function makeCard(v, i, cur) {
     var card = document.createElement("button");
     card.type = "button";
@@ -2044,8 +2091,14 @@
     var cs = document.createElement("div"); cs.className = "cs";
     var ch = document.createElement("b"); ch.textContent = v.channel || "YouTube";
     cs.appendChild(ch);
-    cs.appendChild(document.createTextNode(" · " + tagOf(v)));
+    cs.appendChild(document.createTextNode(" · " + tagOf(v) + (len ? " · " + len : "")));
     meta.appendChild(ct); meta.appendChild(cs);
+    /* 설명 — 유튜브 원문 설명문에서 홍보·구독 안내를 걷어낸 첫 문장(수집 때 넣어 둔다).
+       원문에 쓸 만한 설명이 없는 편은 줄을 비운다(지어내지 않는다). */
+    if (v.desc) {
+      var cd = document.createElement("div"); cd.className = "cd"; cd.textContent = v.desc;
+      meta.appendChild(cd);
+    }
 
     card.appendChild(tl); card.appendChild(meta);
     card.addEventListener("click", function () { pickFromSheet(v.id); });
@@ -2075,6 +2128,16 @@
     sheetBodyEl.innerHTML = "";
     var grid = document.createElement("div");
     grid.className = "grid";
+    if (!ALL.length) {
+      var ld = document.createElement("div");
+      ld.className = "sh-empty";
+      var lb = document.createElement("b"); lb.textContent = "사건을 불러오는 중…";
+      ld.appendChild(lb);
+      grid.appendChild(ld);
+      sheetBodyEl.appendChild(grid);
+      var c0 = $("#sheetCount"); if (c0) c0.textContent = "";
+      return;
+    }
     if (!items.length) {
       var em = document.createElement("div");
       em.className = "sh-empty";
@@ -2084,15 +2147,40 @@
       em.appendChild(eb); em.appendChild(ep);
       grid.appendChild(em);
     }
-    var curId = VIEW[idx] ? VIEW[idx].id : "";
+    var curId = appMode === "feed" && VIEW[idx] ? VIEW[idx].id : "";
     items.forEach(function (v, i) { grid.appendChild(makeCard(v, i, v.id === curId)); });
     sheetBodyEl.appendChild(grid);
   }
   function seenOnlyOn() { return !!unseenOnly; }
 
+  /* ── 목록 ⇄ 피드 오가기 ─────────────────
+     · 목록은 첫 화면이다. 앱을 열면 재생 없이 목록이 뜨고, 칸을 고르면 그 영상부터 피드가 시작된다.
+     · 피드에서 ▦ 나 뒤로가기(안드로이드)를 누르면 목록으로 돌아온다. 돌아올 때 재생은 멈춘다. */
+  function pushFeedState() {
+    try { if (!(history.state && history.state.dsFeed)) history.pushState({ dsFeed: 1 }, ""); } catch (e) {}
+  }
+
+  function showHome(initial) {
+    appMode = "home";
+    sheetHome = true;
+    if (stateAt(idx) === "playing") pauseAt(idx, "paused");
+    sheetWasPlaying = false;
+    sheetDirtyFeed = false;
+    renderSheet();
+    if (initial) sheetBodyEl.scrollTop = 0;
+    sheetEl.classList.add("on");
+    sheetEl.setAttribute("aria-hidden", "false");
+    document.body.classList.add("sheet-on", "home");
+    sheetOpen = true;
+    updateCounter();
+  }
+
+  /* 피드에서 ▦ (또는 안드로이드 뒤로가기) — 피드 위에 목록을 덮었다가, 닫으면 보던 영상으로 돌아온다 */
   function openSheet() {
     if (sheetOpen || !ALL.length) return;
+    if (appMode === "home") return;                  // 첫 화면이 이미 목록이다
     sheetOpen = true;
+    sheetHome = false;
     sheetDirtyFeed = false;
     sheetWasPlaying = stateAt(idx) === "playing";
     if (sheetWasPlaying) pauseAt(idx, "paused");      // 목록 보는 동안 소리가 나지 않게
@@ -2101,12 +2189,14 @@
     sheetEl.classList.add("on");
     sheetEl.setAttribute("aria-hidden", "false");
     document.body.classList.add("sheet-on");
+    document.body.classList.remove("home");
     try { history.pushState({ dsSheet: 1 }, ""); } catch (e) {}   // 뒤로가기로 닫기
     var back = $("#sheetClose"); if (back && back.focus) back.focus();
   }
 
   function hideSheet() {
     sheetOpen = false;
+    sheetHome = false;
     sheetEl.classList.remove("on");
     sheetEl.setAttribute("aria-hidden", "true");
     document.body.classList.remove("sheet-on");
@@ -2117,7 +2207,7 @@
 
   /* 닫기·뒤로가기 — 보던 영상 그대로, 재생 중이었으면 이어서 */
   function closeSheet(keepHistory) {
-    if (!sheetOpen) return;
+    if (!sheetOpen || sheetHome) return;
     hideSheet();
     if (!keepHistory) unwindHistory();
     var dirty = sheetDirtyFeed; sheetDirtyFeed = false;
@@ -2126,23 +2216,41 @@
     if (resume) startAt(idx, false);
   }
 
-  /* 목록에서 영상 고르기 — 그 영상부터 피드가 이어진다 */
+  /* 목록에서 영상 고르기 — 그 영상부터 피드가 시작된다 */
   function pickFromSheet(id) {
     if (!sheetOpen) return;
-    hideSheet();
+    var fromHome = sheetHome;
+    appMode = "feed";
+    if (fromHome) {
+      hideSheet();
+      document.body.classList.remove("home");
+      pushFeedState();                             // 뒤로가기 → 목록
+      showFeedHint();
+    } else {
+      hideSheet();
+      unwindHistory();                             // 피드에서 연 목록이면 그 항목을 걷는다
+    }
     sheetDirtyFeed = false;
     sheetWasPlaying = false;
-    unwindHistory();
     var k = idxOfId(id);
     if (k >= 0) {
       if (k === idx) { startAt(k, false); return; }
       goTo(k);
       return;
     }
-    // 지금 피드에 없는 영상(좋아요한 영상만 보기 등)이면 그 필터를 풀고 고른 영상부터 다시 세운다
+    // 지금 피드에 없는 영상(좋아요한 영상만 보기·안 본 것만 등)이면 그 필터를 풀고 고른 영상부터 다시 세운다
     if (likedOnly) { likedOnly = false; renderLikedBtn(); }
     if (unseenOnly && isWatched(id)) { unseenOnly = false; renderSeenBtn(); }
     buildView(true, id);
+  }
+
+  function showFeedHint() {
+    if (feedHintShown) return;
+    feedHintShown = true;
+    var hint = $("#hint");
+    if (!hint) return;
+    hint.classList.add("show");
+    setTimeout(function () { hint.classList.remove("show"); }, 3000);
   }
 
   $("#listBtn").addEventListener("click", openSheet);
@@ -2151,11 +2259,18 @@
     unseenOnly = !unseenOnly;
     renderSeenBtn();
     renderSheet();
-    sheetDirtyFeed = true;      // 피드는 목록을 닫을 때 한 번만 다시 세운다(보는 동안 소리·화면이 튀지 않게)
+    if (appMode === "home") {
+      // 첫 화면에서는 피드를 조용히 다시 세운다(재생은 하지 않는다)
+      sheetDirtyFeed = false;
+      buildView(true);
+    } else {
+      sheetDirtyFeed = true;      // 피드는 목록을 닫을 때 한 번만 다시 세운다(보는 동안 소리·화면이 튀지 않게)
+    }
     if (unseenOnly) toast("안 본 영상만 보는 중이에요");
   });
   window.addEventListener("popstate", function () {
-    if (sheetOpen) closeSheet(true);          // 안드로이드 뒤로가기 = 목록 닫고 보던 영상으로
+    if (sheetOpen && !sheetHome) { closeSheet(true); return; }     // 피드에서 연 목록 닫기
+    if (appMode === "feed" && !(history.state && history.state.dsFeed)) showHome(false);  // 뒤로가기 → 목록
   });
 
   /* ── 인앱 브라우저 ────────────────────── */
@@ -2210,10 +2325,10 @@
   renderInAppBar();
   loadYT().catch(function () {});   // 첫 재생이 빨라지도록 API를 미리 받아 둔다
   startWatchClock();                // 본 영상 기록용 재생 시간 측정
+  showHome(true);                   // 첫 화면은 목록 — 스플래시 뒤로 목록이 보인다
   loadData().then(function () {
-    var hint = $("#hint");
-    hint.classList.add("show");
-    setTimeout(function () { hint.classList.remove("show"); }, 3000);
+    if (appMode === "home") renderSheet();   // 첫 화면(목록)에 받아 온 사건을 채운다
+    else showFeedHint();
   });
 
   if ("serviceWorker" in navigator) {
