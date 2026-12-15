@@ -554,7 +554,9 @@
     border-radius:999px; background:rgba(10,10,12,.55); border:1px solid rgba(255,255,255,.14);
     backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); pointer-events:none;
   }
-  body.split-on .pbar .track, body.fs-on .pbar .track, body.fs-css .pbar .track{display:none}
+  /* 진행 바도 그대로 보인다 — 분할·전체화면에서는 폭만 줄여 두 버튼 사이에 끼운다(끌어서 영상 사이 이동) */
+  body.split-on .pbar .track, body.fs-on .pbar .track, body.fs-css .pbar .track{
+    display:block; flex:0 0 56px; width:56px}
   body.split-on .pbar{
     left:12px; transform:none; bottom:auto; z-index:56;
     top:calc(var(--top-h) + env(safe-area-inset-top) + var(--stage-h, 202px) - 34px);
@@ -1763,6 +1765,18 @@
   var FS = null;             // {id, css} — 지금 가로 전체화면 중인 영상
   var fsToggledAt = 0;
 
+  /* ── 화면 폭이 바뀌어도 '보던 영상'을 지킨다 ─────────────────
+     전체화면에 들어가거나 나오면 .feed 폭이 세로↔가로로 크게 바뀐다. 그 순간 scrollLeft는 새 폭 기준으로
+     다른 칸을 가리키고(예: 28번째 × 폭360 = 10080 → 폭780에서는 13번째), 브라우저의 스냅도 그 칸으로 다시 붙는다.
+     그대로 두면 전체화면에서 다른 영상이 열리고, 재생기까지 새로 만들어져 처음부터 다시 재생된다.
+     그래서 전환 직후 잠깐(fsHold)은 인덱스를 다시 세지 않고 '보던 영상 id'로 자리를 되잡는다. */
+  var fsHoldId = "", fsHoldUntil = 0;
+  function fsHold(ms) { fsHoldUntil = Date.now() + (ms || 1000); }
+  function fsKeepIdx() {
+    var k = fsHoldId ? idxOfId(fsHoldId) : -1;
+    return k >= 0 ? k : idx;
+  }
+
   function fsElement() {
     return document.fullscreenElement || document.webkitFullscreenElement || null;
   }
@@ -1808,6 +1822,7 @@
     if (!slide || !v) return;
     markGesture();
     FS = { id: v.id, css: false, syncing: true };
+    fsHoldId = v.id; fsHold(1500);          // 폭이 바뀌어도 보던 영상 자리를 지킨다
     document.body.classList.add("fs-on");
     setFsSlide(i);
     fsTip(slide, "두 번 탭하면 원래 화면으로");
@@ -1823,12 +1838,18 @@
     setTimeout(function () {
       if (!FS) return;
       if (fsElement()) {
-        if (idx !== i) { idx = i; updateCounter(); parkExcept(i); }   // 전체화면 전환 중 흘러간 스크롤 되돌리기
-        setFsSlide(i);
+        var keep = fsKeepIdx();     // 인덱스가 아니라 '보던 영상'으로 자리를 잡는다(폭이 바뀌어 인덱스가 어긋난다)
+        if (idx !== keep) { idx = keep; updateCounter(); parkExcept(keep); }
+        setFsSlide(keep);
         lockLandscape();
-        alignTo(i);
+        alignTo(keep);
+        fsHold(1200);
         refreshSoon();
-        setTimeout(function () { if (FS) FS.syncing = false; }, 350);
+        setTimeout(function () {
+          if (!FS) return;
+          alignTo(fsKeepIdx());     // 브라우저가 새 폭으로 다시 스냅한 뒤 한 번 더 맞춘다
+          FS.syncing = false;
+        }, 350);
       } else cssFallback(slide);
     }, 300);
   }
@@ -1860,7 +1881,7 @@
     lockLandscape();
     if (isTouch()) toast("폰을 가로로 돌리면 영상이 꽉 차요");
     refreshSoon();
-    alignTo(idx);
+    alignTo(fsKeepIdx());
     setTimeout(function () { if (FS) FS.syncing = false; }, 400);
   }
 
@@ -1895,13 +1916,19 @@
 
   function finishFs() {
     if (!FS) return;
+    fsHoldId = FS.id; fsHold(1200);          // 나올 때도 폭이 바뀐다 — 보던 영상 자리를 지킨다
     FS = null;
     unlockLandscape();
     document.body.classList.remove("fs-on", "fs-css");
     Array.prototype.forEach.call(feed.querySelectorAll(".slide.fs"), function (s) {
       s.classList.remove("fs");
     });
-    setTimeout(function () { alignTo(idx); refreshFrames(); }, 40);
+    setTimeout(function () {
+      var k = fsKeepIdx();
+      if (k >= 0) { idx = k; updateCounter(); }
+      alignTo(k);
+      refreshFrames();
+    }, 40);
     refreshSoon();
     if (splitOn) splitResize();          // 전체화면에서 나오면 분할 목록도 제자리로
     // 전체화면에서 나오면 그 자리에서 자동재생 상태를 원래대로 되돌린다
@@ -1960,6 +1987,7 @@
   /* 메모리를 보고 재생기(iframe)는 현재 ±1개만 유지한다 */
   function trimPlayers() {
     var keep = {};
+    if (fsHoldId && Date.now() < fsHoldUntil) keep[fsHoldId] = 1;   // 전환 중 '보던 영상'의 재생기는 버리지 않는다(처음부터 다시 트는 일 방지)
     [idx - 1, idx, idx + 1].forEach(function (j) {
       var v = VIEW[j];
       if (v) keep[v.id] = 1;
@@ -2026,6 +2054,11 @@
     var w = feed.clientWidth || 1;
     var i = Math.max(0, Math.min(VIEW.length - 1, Math.round(feed.scrollLeft / w)));
     if (FS && FS.syncing) return;
+    /* 전체화면에 드나든 직후의 자동 스냅은 무시하고 보던 영상 자리로 되돌린다 */
+    if (Date.now() < fsHoldUntil) {
+      var hold = fsKeepIdx();
+      if (hold >= 0 && hold !== i) { i = hold; if (Math.abs(feed.scrollLeft - hold * w) > 4) jumpTo(hold); }
+    }
     if (i !== idx) { idx = i; updateCounter(); }
     if (FS) setFsSlide(idx);
     if (splitOn) syncSplitCurrent();      // 목록의 '지금 재생 중' 표시도 따라간다
@@ -2159,6 +2192,7 @@
 
   function goTo(i) {
     if (!VIEW.length) return;
+    fsHoldUntil = 0;                  // 사용자가 직접 옮겼으면 그 뜻을 따른다
     i = Math.max(0, Math.min(VIEW.length - 1, i));
     // 여러 칸 건너뛰기(랜덤·딥링크)는 중간 스냅에 막히므로 즉시 이동한다
     if (Math.abs(i - idx) > 1) {
